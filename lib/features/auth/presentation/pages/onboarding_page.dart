@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dart';
+import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_page_indicator.dart';
+import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_slide_text.dart';
 
 import '../widgets/onboarding_carousel.dart';
 
@@ -12,7 +14,6 @@ abstract final class _AppColors {
   static const textPrimary = Color(0xFF1A1A1A);
   static const textSecondary = Color(0xFF6B6B6B);
   static const indicatorInactive = Color(0xFFB0C4C1);
-  static const white = Colors.white;
 }
 
 class OnboardingPage extends StatefulWidget {
@@ -25,17 +26,17 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final List<OnboardingItem> onboardingItems = [
     OnboardingItem(
-      illustrationPath: 'assets/images/onboarding-1.svg',
+      illustrationPath: 'assets/images/onboarding-1.png',
       title: 'Rekapan Kehadiran Lebih Teratur',
       description: 'Lihat riwayat kehadiran siswa dalam satu tempat dan buat rekap dengan lebih cepat',
     ),
     OnboardingItem(
-      illustrationPath: 'assets/images/onboarding-2.svg',
+      illustrationPath: 'assets/images/onboarding-2.png',
       title: 'Kelola Kehadiran Siswa Lebih Praktis',
       description: 'Catat absensi kelas dan pantau kehadiran siswa langsung melalui SIMAS',
     ),
     OnboardingItem(
-      illustrationPath: 'assets/images/onboarding-3.svg',
+      illustrationPath: 'assets/images/onboarding-3.png',
       title: 'Pantau Aktivitas Anak dengan Mudah',
       description: 'Dapatkan informasi kehadiran anak dari waktu tiba hingga aktivitasnya di sekolah',
     ),
@@ -79,7 +80,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor: _AppColors.white,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -132,7 +133,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           },
                           style: FilledButton.styleFrom(
                             backgroundColor: _AppColors.primary,
-                            foregroundColor: _AppColors.white,
+                            foregroundColor: Colors.white,
                             shape: const RoundedRectangleBorder(
                               borderRadius: BorderRadius.all(
                                 Radius.circular(10),
