@@ -4,10 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dart';
+import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_carousel.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_page_indicator.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_slide_text.dart';
-
-import '../widgets/onboarding_carousel.dart';
 
 abstract final class _AppColors {
   static const primary = Color(0xFF1A9E8F);
