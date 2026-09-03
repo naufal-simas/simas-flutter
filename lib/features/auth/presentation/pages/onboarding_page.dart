@@ -2,6 +2,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
 import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dart';
@@ -55,7 +56,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
     _termsRecognizer = TapGestureRecognizer()
       ..onTap = () {
-        debugPrint('TOS Clicked');
+        context.push('/tos');
       };
   }
 
@@ -237,7 +238,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           height: 45,
           child: FilledButton(
             onPressed: () {
-              debugPrint('Navigate to Login');
+              context.push('/login');
             },
             style: FilledButton.styleFrom(
               backgroundColor: _AppColors.primary,
@@ -256,7 +257,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           height: 45,
           child: OutlinedButton(
             onPressed: () {
-              debugPrint('Navigate to Register');
+              context.push('/register');
             },
             style: OutlinedButton.styleFrom(
               foregroundColor: _AppColors.primary,
