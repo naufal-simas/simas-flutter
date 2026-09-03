@@ -159,13 +159,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32),
-                        child: OnboardingSlideText(
-                          item: onboardingItems[_currentIndex],
-                          titleColor: _AppColors.textPrimary,
-                          descriptionColor: _AppColors.textSecondary,
-                        ),
+                      OnboardingSlideText(
+                        item: onboardingItems[_currentIndex],
+                        titleColor: _AppColors.textPrimary,
+                        descriptionColor: _AppColors.textSecondary,
                       ),
                       
                       const SizedBox(height: 20),
