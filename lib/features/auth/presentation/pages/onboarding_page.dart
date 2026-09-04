@@ -1,8 +1,10 @@
 ﻿import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:simas_mobile/core/enums/screen_size_type.dart';
+import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
 import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_carousel.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_page_indicator.dart';
@@ -52,11 +54,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void initState() {
     super.initState();
 
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-    ]);
-
     _termsRecognizer = TapGestureRecognizer()
       ..onTap = () {
         context.push('/tos');
@@ -67,19 +64,20 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void dispose() {
     _termsRecognizer.dispose();
 
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(body: SafeArea(child: _buildCompactLayout(context)));
+    final screenSizeType = getScreenSizeType(MediaQuery.widthOf(context));
+
+    return Scaffold(
+      body: SafeArea(
+        child: screenSizeType == ScreenSizeType.compact
+            ? _buildCompactLayout(context)
+            : _buildExpandedLayout(context),
+      ),
+    );
   }
 
   Widget _buildCompactLayout(BuildContext context) {
@@ -124,6 +122,91 @@ class _OnboardingPageState extends State<OnboardingPage> {
         );
       },
     );
+  }
+
+  Widget _buildExpandedLayout(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: _buildExpandedLeftPanel(context)),
+
+        Expanded(child: _buildExpandedRightPanel(context)),
+      ],
+    );
+  }
+
+  Widget _buildExpandedLeftPanel(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final carouselHeight = constraints.maxHeight * 0.60;
+        final remainedHeight = (constraints.maxHeight - carouselHeight - 20).clamp(0.0, double.infinity);
+
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              children: [
+                OnboardingCarousel(
+                  items: onboardingItems,
+                  controller: _carouselController,
+                  onPageChanged: _onPageChanged,
+                  height: carouselHeight,
+                ),
+
+                SizedBox(height: 20),
+
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: remainedHeight,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      OnboardingSlideText(
+                        item: onboardingItems[_currentIndex],
+                        titleColor: _AppColors.textPrimary,
+                        descriptionColor: _AppColors.textSecondary,
+                      ),
+                      
+                      const SizedBox(height: 20),
+
+                      _buildPageIndicator(),
+                      
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildExpandedRightPanel(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+
+          _buildAppLogo(50),
+
+          SizedBox(height: 36),
+
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: _buildButtons(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppLogo(double height) {
+    return SvgPicture.asset('assets/icons/icon-text.svg', height: height);
   }
 
   void _onPageChanged(int index, CarouselPageChangedReason reason) {
