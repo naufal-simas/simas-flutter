@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:simas_mobile/app/router/router_transitions.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/login_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/onboarding_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/register_page.dart';
@@ -8,8 +9,35 @@ final appRouter = GoRouter(
   initialLocation: '/onboarding',
   routes: <RouteBase>[
     GoRoute(path: '/onboarding', builder: (context, state) => OnboardingPage()),
-    GoRoute(path: '/tos', builder: (context, state) => TosPage()),
-    GoRoute(path: '/login', builder: (context, state) => LoginPage()),
-    GoRoute(path: '/register', builder: (context, state) => RegisterPage()),
+    GoRoute(
+      path: '/tos',
+      pageBuilder: (context, state) {
+        return CustomTransitionPage(
+          key: state.pageKey,
+          child: TosPage(),
+          transitionsBuilder: slideFromBottom,
+        );
+      },
+    ),
+    GoRoute(
+      path: '/login',
+      pageBuilder: (context, state) {
+        return CustomTransitionPage(
+          key: state.pageKey,
+          child: LoginPage(),
+          transitionsBuilder: scale,
+        );
+      },
+    ),
+    GoRoute(
+      path: '/register',
+      pageBuilder: (context, state) {
+        return CustomTransitionPage(
+          key: state.pageKey,
+          child: RegisterPage(),
+          transitionsBuilder: scale,
+        );
+      },
+    ),
   ],
 );
