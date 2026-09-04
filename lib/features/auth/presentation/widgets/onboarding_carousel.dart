@@ -1,8 +1,6 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:simas_mobile/core/enums/screen_size_type.dart';
-import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
 import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dart';
 
 class OnboardingCarousel extends StatelessWidget {
@@ -23,8 +21,6 @@ class OnboardingCarousel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenSizeType = getScreenSizeType(MediaQuery.widthOf(context));
-
     return SizedBox(
       height: height,
       width: double.infinity,
@@ -52,7 +48,7 @@ class OnboardingCarousel extends StatelessWidget {
                       padding: EdgeInsets.only(
                         left: 24,
                         right: 24,
-                        top: screenSizeType == ScreenSizeType.compact ? 70 : 30,
+                        top: 70,
                         bottom: 0,
                       ),
                       child: Align(
@@ -79,7 +75,7 @@ class OnboardingCarousel extends StatelessWidget {
             ),
           ),
 
-          if (screenSizeType == ScreenSizeType.compact) Positioned(
+          Positioned(
             top: 25,
             left: 0,
             right: 0,
