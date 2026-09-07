@@ -2,6 +2,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
 import 'package:simas_mobile/core/widgets/app_logo.dart';
@@ -9,13 +10,6 @@ import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dar
 import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_carousel.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_page_indicator.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_slide_text.dart';
-
-abstract final class _AppColors {
-  static const primary = Color(0xFF1A9E8F);
-  static const textPrimary = Color(0xFF1A1A1A);
-  static const textSecondary = Color(0xFF6B6B6B);
-  static const indicatorInactive = Color(0xFFB0C4C1);
-}
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -98,8 +92,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
             OnboardingSlideText(
               item: onboardingItems[_currentIndex],
-              titleColor: _AppColors.textPrimary,
-              descriptionColor: _AppColors.textSecondary,
+              titleColor: AppColors.dark,
+              descriptionColor: AppColors.textGray,
             ),
 
             const SizedBox(height: 20),
@@ -164,8 +158,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     children: [
                       OnboardingSlideText(
                         item: onboardingItems[_currentIndex],
-                        titleColor: _AppColors.textPrimary,
-                        descriptionColor: _AppColors.textSecondary,
+                        titleColor: AppColors.dark,
+                        descriptionColor: AppColors.textGray,
                       ),
                       
                       const SizedBox(height: 20),
@@ -215,8 +209,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return OnboardingPageIndicator(
       count: onboardingItems.length,
       current: _currentIndex,
-      activeColor: _AppColors.primary,
-      inactiveColor: _AppColors.indicatorInactive,
+      activeColor: AppColors.primary,
+      inactiveColor: AppColors.secondaryBlue,
     );
   }
 
@@ -231,8 +225,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
           context.push('/login');
         },
         style: OutlinedButton.styleFrom(
-          foregroundColor: _AppColors.primary,
-          side: const BorderSide(color: _AppColors.primary, width: 1.5),
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.primary, width: 1.5),
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(10)),
           ),

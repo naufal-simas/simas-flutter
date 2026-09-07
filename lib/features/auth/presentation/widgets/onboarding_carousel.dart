@@ -1,5 +1,6 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
+import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
 import 'package:simas_mobile/core/widgets/app_logo.dart';
@@ -33,7 +34,7 @@ class OnboardingCarousel extends StatelessWidget {
           Positioned.fill(
             child: ClipPath(
               clipper: OnboardingClipper(),
-              child: const ColoredBox(color: Color(0xFFD9F3E1)),
+              child: const ColoredBox(color: AppColors.tertiaryBlue),
             ),
           ),
 
