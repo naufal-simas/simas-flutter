@@ -1,8 +1,8 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
+import 'package:simas_mobile/core/widgets/app_logo.dart';
 import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dart';
 
 class OnboardingCarousel extends StatelessWidget {
@@ -83,7 +83,7 @@ class OnboardingCarousel extends StatelessWidget {
             top: 25,
             left: 0,
             right: 0,
-            child: SvgPicture.asset('assets/icons/icon-text.svg', height: 25),
+            child: AppLogo(),
           ),
         ],
       ),

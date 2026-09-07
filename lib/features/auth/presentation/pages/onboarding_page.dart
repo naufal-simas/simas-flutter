@@ -1,10 +1,10 @@
 ﻿import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
+import 'package:simas_mobile/core/widgets/app_logo.dart';
 import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_carousel.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/onboarding_page_indicator.dart';
@@ -192,7 +192,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
 
-          _buildAppLogo(50),
+          AppLogo(height: 50),
 
           SizedBox(height: 36),
 
@@ -203,10 +203,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
         ],
       ),
     );
-  }
-
-  Widget _buildAppLogo(double height) {
-    return SvgPicture.asset('assets/icons/icon-text.svg', height: height);
   }
 
   void _onPageChanged(int index, CarouselPageChangedReason reason) {
