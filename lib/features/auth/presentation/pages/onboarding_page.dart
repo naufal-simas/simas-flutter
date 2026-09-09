@@ -90,11 +90,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
             const SizedBox(height: 20),
 
-            OnboardingSlideText(
-              item: onboardingItems[_currentIndex],
-              titleColor: AppColors.dark,
-              descriptionColor: AppColors.textGray,
-            ),
+            OnboardingSlideText(item: onboardingItems[_currentIndex]),
 
             const SizedBox(height: 20),
 
@@ -132,7 +128,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final carouselHeight = constraints.maxHeight * 0.60;
-        final remainedHeight = (constraints.maxHeight - carouselHeight - 20).clamp(0.0, double.infinity);
+        final remainedHeight = (constraints.maxHeight - carouselHeight - 20)
+            .clamp(0.0, double.infinity);
 
         return SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
@@ -150,22 +147,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 SizedBox(height: 20),
 
                 ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: remainedHeight,
-                  ),
+                  constraints: BoxConstraints(minHeight: remainedHeight),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      OnboardingSlideText(
-                        item: onboardingItems[_currentIndex],
-                        titleColor: AppColors.dark,
-                        descriptionColor: AppColors.textGray,
-                      ),
-                      
+                      OnboardingSlideText(item: onboardingItems[_currentIndex]),
+
                       const SizedBox(height: 20),
 
                       _buildPageIndicator(),
-                      
+
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -185,7 +176,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-
           AppLogo(height: 50),
 
           SizedBox(height: 36),

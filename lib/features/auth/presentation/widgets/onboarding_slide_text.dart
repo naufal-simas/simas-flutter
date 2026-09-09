@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dart';
 
 /// Teks judul + deskripsi dengan animasi fade saat slide berganti.
@@ -6,13 +7,9 @@ class OnboardingSlideText extends StatelessWidget {
   const OnboardingSlideText({
     super.key,
     required this.item,
-    required this.titleColor,
-    required this.descriptionColor,
   });
 
   final OnboardingItem item;
-  final Color titleColor;
-  final Color descriptionColor;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +27,7 @@ class OnboardingSlideText extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontSize: 20,
-                color: titleColor,
+                color: AppColors.dark,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -39,7 +36,8 @@ class OnboardingSlideText extends StatelessWidget {
               item.description,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: descriptionColor,
+                color: AppColors.textGray,
+                letterSpacing: 0,
               ),
             ),
           ],
