@@ -1,0 +1,291 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:form_builder_validators/form_builder_validators.dart';
+import 'package:go_router/go_router.dart';
+import 'package:simas_mobile/app/theme/app_colors.dart';
+import 'package:simas_mobile/features/auth/presentation/widgets/field_label.dart';
+import 'package:simas_mobile/features/auth/presentation/widgets/phone_form_field.dart';
+
+class RegisterForm extends ConsumerStatefulWidget {
+  const RegisterForm({super.key});
+
+  @override
+  ConsumerState<RegisterForm> createState() => _RegisterFormState();
+}
+
+class _RegisterFormState extends ConsumerState<RegisterForm> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmationController = TextEditingController();
+  bool _obscurePassword = true;
+  bool _obscureConfirmation = true;
+  bool _acceptedTerms = false;
+
+  late final TapGestureRecognizer _termsRecognizer;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _termsRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        context.push('/tos');
+      };
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    _confirmationController.dispose();
+    _termsRecognizer.dispose();
+
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FieldLabel(label: 'Nama Lengkap', required: true),
+          const SizedBox(height: 5),
+          Text(
+            'Masukkan nama orang tua/wali sesuai ID card.',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: AppColors.textGrayField,
+              letterSpacing: 0,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _nameController,
+            textCapitalization: TextCapitalization.words,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: const InputDecoration(hintText: 'Contoh: John Doe'),
+            validator: FormBuilderValidators.compose([
+              FormBuilderValidators.required(),
+              FormBuilderValidators.minLength(3),
+            ]),
+          ),
+
+          const SizedBox(height: 25),
+
+          FieldLabel(label: 'Email', required: true),
+          const SizedBox(height: 5),
+          Text(
+            'Gunakan email yang dapat Anda akses',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: AppColors.textGrayField,
+              letterSpacing: 0,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: const InputDecoration(
+              hintText: 'Contoh: email@domain.com',
+            ),
+            validator: FormBuilderValidators.compose([
+              FormBuilderValidators.required(),
+              FormBuilderValidators.email(),
+            ]),
+          ),
+
+          const SizedBox(height: 25),
+
+          FieldLabel(label: 'Nomor WhatsApp', required: true),
+          const SizedBox(height: 5),
+          Text(
+            'Gunakan nomor aktif yang dapat Anda akses',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: AppColors.textGrayField,
+              letterSpacing: 0,
+            ),
+          ),
+          const SizedBox(height: 10),
+          PhoneFormField(
+            textEditingController: _phoneController,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+          ),
+
+          const SizedBox(height: 25),
+
+          FieldLabel(label: 'Kata Sandi', required: true),
+          const SizedBox(height: 5),
+          Text(
+            'Masukkan kata sandi (min. 8 karakter)',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: AppColors.textGrayField,
+              letterSpacing: 0,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _passwordController,
+            obscureText: _obscurePassword,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: InputDecoration(
+              hintText: 'Masukan kata sandi',
+              suffixIcon: IconButton(
+                onPressed: () {
+                  setState(() => _obscurePassword = !_obscurePassword);
+                },
+                icon: Icon(
+                  _obscurePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+              ),
+            ),
+            validator: FormBuilderValidators.compose([
+              FormBuilderValidators.required(),
+              FormBuilderValidators.minLength(8),
+            ]),
+          ),
+
+          const SizedBox(height: 25),
+
+          FieldLabel(label: 'Konfirmasi Kata Sandi', required: true),
+          const SizedBox(height: 5),
+          Text(
+            'Masukkan ulang kata sandi',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: AppColors.textGrayField,
+              letterSpacing: 0,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _confirmationController,
+            obscureText: _obscureConfirmation,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: InputDecoration(
+              hintText: 'Masukan konfirmasi kata sandi',
+              suffixIcon: IconButton(
+                onPressed: () {
+                  setState(() => _obscureConfirmation = !_obscureConfirmation);
+                },
+                icon: Icon(
+                  _obscureConfirmation
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+              ),
+            ),
+            validator: (value) {
+              final requiredError = FormBuilderValidators.required()(value);
+              if (requiredError != null) return requiredError;
+              if (value != _passwordController.text) {
+                return 'Konfirmasi kata sandi tidak sama';
+              }
+              return null;
+            },
+          ),
+
+          const SizedBox(height: 20),
+
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: Checkbox(
+                  value: _acceptedTerms,
+                  activeColor: AppColors.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  side: const BorderSide(
+                    color: AppColors.buttonGrayBorder,
+                    width: 1.5,
+                  ),
+                  onChanged: (value) {
+                    setState(() => _acceptedTerms = value ?? false);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Syarat dan Kebijakan',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    RichText(
+                      text: TextSpan(
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: AppColors.textGray,
+                          letterSpacing: 0,
+                        ),
+                        children: [
+                          const TextSpan(
+                            text: 'Dengan menyetujui opsi ini, Anda membaca dan menyetujui ',
+                          ),
+                          TextSpan(
+                            text: 'Syarat & Ketentuan',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                              decoration: TextDecoration.underline,
+                              decorationColor: AppColors.primary,
+                            ),
+                            recognizer: _termsRecognizer,
+                          ),
+                          const TextSpan(
+                            text: ' serta Kebijakan Privasi SIMAS untuk pemrosesan data identitas Anda.',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 25),
+
+          SizedBox(
+            width: double.infinity,
+            height: 45,
+            child: ElevatedButton(
+              onPressed: _acceptedTerms
+                  ? () => _formKey.currentState?.validate()
+                  : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: AppColors.buttonFill,
+                disabledForegroundColor: AppColors.buttonGreyText,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                ),
+                textStyle: theme.textTheme.labelLarge,
+              ),
+              child: const Text('Lanjutkan'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
