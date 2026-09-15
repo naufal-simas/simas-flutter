@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
+import 'package:simas_mobile/core/utils/phone_number_utils.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/login_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/field_label.dart';
@@ -33,8 +34,12 @@ class _LoginFormState extends ConsumerState<LoginForm> {
       final identifier = _identifierController.text.trim();
       final password = _passwordController.text;
 
-      ref.read(loginFormProvider.notifier).login(
-            identifier: identifier,
+      ref
+          .read(loginFormProvider.notifier)
+          .login(
+            identifier: indonesiaPhoneNumberRegexV2.hasMatch(identifier)
+                ? formatPhoneNumber(identifier)
+                : identifier,
             password: password,
           );
     }
@@ -63,10 +68,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
       if (next.error != null && previous?.error != next.error) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error!),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text(next.error!), backgroundColor: Colors.red),
         );
         ref.read(loginFormProvider.notifier).clearError();
       }
@@ -99,18 +101,19 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             decoration: const InputDecoration(
               hintText: '081234567890 atau email@domain.com',
             ),
-            // validator: FormBuilderValidators.compose([ // Nanti ini di-uncoment kalau back-end asli sudah diimplementasi
-            //   FormBuilderValidators.required(),
-            //   (value) {
-            //     final v = value?.trim() ?? '';
-            //     final isEmail = FormBuilderValidators.email()(v) == null;
-            //     final isPhone = RegExp(r'^[0-9+][0-9\s-]{7,}$').hasMatch(v);
-            //     if (!isEmail && !isPhone) {
-            //       return 'Masukkan nomor WhatsApp atau email yang valid';
-            //     }
-            //     return null;
-            //   },
-            // ]),
+            validator: FormBuilderValidators.compose([
+              // Nanti ini di-uncoment kalau back-end asli sudah diimplementasi
+              FormBuilderValidators.required(),
+              (value) {
+                final v = value?.trim() ?? '';
+                final isEmail = FormBuilderValidators.email()(v) == null;
+                final isPhone = indonesiaPhoneNumberRegexV2.hasMatch(v);
+                if (!isEmail && !isPhone) {
+                  return 'Masukkan nomor WhatsApp atau email yang valid';
+                }
+                return null;
+              },
+            ]),
           ),
 
           const SizedBox(height: 25),

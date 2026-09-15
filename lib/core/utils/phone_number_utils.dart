@@ -34,4 +34,14 @@ String formatPhoneNumberWithStrip(String phoneNumber) {
     return buffer.toString();
 }
 
+String formatPhoneNumber(String phone) {
+  if (phone.startsWith('0')) {
+    return '62${phone.substring(1)}';
+  }
+
+  return phone;
+}
+
 final indonesiaPhoneNumberRegex = RegExp(r'^8[1-9][0-9]{7,11}$');
+
+final indonesiaPhoneNumberRegexV2 = RegExp(r'^(?:0|62)8[1-9][0-9]{7,11}$');
