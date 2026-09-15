@@ -35,12 +35,6 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    // Skip auth untuk request tertentu (misal: login, register)
-    if (options.extra[skipAuthKey] == true) {
-      handler.next(options);
-      return;
-    }
-
     // Baca access token dari structured storage
     final tokensData = await SecureStorage.getMap(SecureStorageKeys.authTokens);
     if (tokensData != null) {
@@ -55,12 +49,6 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    // Skip auth request tidak perlu di-refresh
-    if (err.requestOptions.extra[skipAuthKey] == true) {
-      handler.next(err);
-      return;
-    }
-
     // Jika 401 dan sedang refresh, queue request untuk diretry nanti
     if (err.response?.statusCode == 401 && _isRefreshing) {
       _queueRequest(err.requestOptions, handler);
@@ -141,7 +129,7 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
     });
   }
 
-  /// Refresh accessToken dan refreshToken
+  /// Refresh accessToken dan refreshToken menggunakan UnauthenticatedClient.
   Future<AuthTokenModel> _refreshToken() async {
     // Baca refresh token dari structured storage
     final tokensData = await SecureStorage.getMap(SecureStorageKeys.authTokens);
@@ -151,13 +139,9 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
 
     final currentTokens = AuthTokenModel.fromJson(tokensData);
 
-    // DummyJSON refresh endpoint
-    final response = await _dio.post(
+    final response = await UnauthenticatedClient.instance.post(
       '/auth/refresh',
       data: {'refreshToken': currentTokens.refreshToken},
-      options: Options(
-        extra: {skipAuthKey: true}, // skip auth interceptor
-      ),
     );
 
     return AuthTokenModel(

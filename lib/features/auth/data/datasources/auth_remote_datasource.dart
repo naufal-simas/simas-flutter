@@ -18,9 +18,14 @@ abstract class AuthRemoteDataSource {
 
 /// Implementasi AuthRemoteDataSource menggunakan Dio
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
-  final Dio _dio;
+  final Dio _authenticatedDio;
+  final Dio _unauthenticatedDio;
 
-  AuthRemoteDataSourceImpl({Dio? dio}) : _dio = dio ?? ApiClient.instance;
+  AuthRemoteDataSourceImpl({
+    Dio? authenticatedDio,
+    Dio? unauthenticatedDio,
+  })  : _authenticatedDio = authenticatedDio ?? AuthenticatedClient.instance,
+        _unauthenticatedDio = unauthenticatedDio ?? UnauthenticatedClient.instance;
 
   @override
   Future<(UserModel, AuthTokenModel)> login({
@@ -28,16 +33,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String password,
   }) async {
     try {
-      final response = await _dio.post(
+      final response = await _unauthenticatedDio.post(
         '/auth/login',
         data: {
           'username': username,
           'password': password,
           'expiresInMins': 30,
         },
-        options: Options(
-          extra: {skipAuthKey: true}, // Skip auth interceptor
-        ),
       );
 
       final data = response.data as Map<String, dynamic>;
@@ -58,11 +60,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<UserModel> getCurrentUser() async {
     try {
-      final response = await _dio.get(
+      final response = await _authenticatedDio.get(
         '/auth/me',
-        options: Options(
-          extra: {skipAuthKey: false}, // Include auth interceptor
-        ),
       );
 
       return UserModel.fromJson(response.data as Map<String, dynamic>);
