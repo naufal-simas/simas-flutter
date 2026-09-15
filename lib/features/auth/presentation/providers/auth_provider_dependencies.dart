@@ -1,0 +1,34 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:simas_mobile/features/auth/business/repositories/auth_repository.dart';
+import 'package:simas_mobile/features/auth/business/usecases/login_usecase.dart';
+import 'package:simas_mobile/features/auth/data/datasources/auth_local_datasource.dart';
+import 'package:simas_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:simas_mobile/features/auth/data/repositories/auth_repository_impl.dart';
+
+/// Remote data source provider - untuk API calls
+final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
+  return AuthRemoteDataSourceImpl();
+});
+
+/// Local data source provider - untuk local storage (SecureStorage)
+final authLocalDataSourceProvider = Provider<AuthLocalDataSource>((ref) {
+  return AuthLocalDataSourceImpl();
+});
+
+/// Repository provider - menggunakan kedua datasource
+/// Repository DEPENDS ON datasources (Clean Architecture pattern)
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  final remoteDataSource = ref.watch(authRemoteDataSourceProvider);
+  final localDataSource = ref.watch(authLocalDataSourceProvider);
+
+  return AuthRepositoryImpl(
+    remoteDataSource: remoteDataSource,
+    localDataSource: localDataSource,
+  );
+});
+
+/// Use case provider - menggunakan repository
+final loginUsecaseProvider = Provider<LoginUsecase>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return LoginUsecase(repository);
+});

@@ -1,7 +1,7 @@
 import 'package:simas_mobile/features/auth/business/entities/user_entity.dart';
 
 class UserModel extends UserEntity {
-  UserModel({
+  const UserModel({
     required super.id,
     required super.username,
     required super.email,
@@ -9,21 +9,17 @@ class UserModel extends UserEntity {
     required super.lastName,
     required super.gender,
     required super.image,
-    required super.accessToken,
-    required super.refreshToken,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      id: json['id'],
-      username: json['username'],
-      email: json['email'],
-      firstName: json['firstName'],
-      lastName: json['lastName'],
-      gender: json['gender'],
-      image: json['image'],
-      accessToken: json['accessToken'],
-      refreshToken: json['refreshToken'],
+      id: json['id'] as int,
+      username: json['username'] as String,
+      email: json['email'] as String,
+      firstName: json['firstName'] as String,
+      lastName: json['lastName'] as String,
+      gender: json['gender'] as String,
+      image: json['image'] as String,
     );
   }
 
@@ -36,8 +32,6 @@ class UserModel extends UserEntity {
       'lastName': lastName,
       'gender': gender,
       'image': image,
-      'accessToken': accessToken,
-      'refreshToken': refreshToken,
     };
   }
 }

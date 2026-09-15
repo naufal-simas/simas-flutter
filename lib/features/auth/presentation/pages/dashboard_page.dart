@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:simas_mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authProvider);
+    final authState = ref.watch(authSessionProvider);
 
     // Show loading while initializing
     if (authState.isLoading) {
@@ -36,13 +36,13 @@ class DashboardPage extends ConsumerWidget {
               Text('Welcome, ${authState.user!.firstName}!'),
               const SizedBox(height: 8),
               Text('Email: ${authState.user!.email}'),
-            ] else Text('Loading...'),
+            ] else const Text('Loading...'),
             const SizedBox(height: 32),
             ElevatedButton(
               onPressed: () async {
-                await ref.read(authProvider.notifier).logout();
+                await ref.read(authSessionProvider.notifier).logout();
                 if (context.mounted) {
-                  context.go('/login');
+                  context.go('/onboarding');
                 }
               },
               child: const Text('Logout'),

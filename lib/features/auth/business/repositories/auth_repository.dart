@@ -1,0 +1,34 @@
+import 'package:fpdart/fpdart.dart';
+import 'package:simas_mobile/core/errors/failures.dart';
+import 'package:simas_mobile/features/auth/business/entities/auth_session_entity.dart';
+import 'package:simas_mobile/features/auth/business/entities/auth_token_entity.dart';
+import 'package:simas_mobile/features/auth/business/entities/user_entity.dart';
+import 'package:simas_mobile/features/auth/business/usecases/login_usecase.dart';
+
+/// Repository interface untuk autentikasi
+/// Menggunakan Either pattern untuk explicit error handling
+abstract class AuthRepository {
+  /// Login dengan username dan password
+  /// Returns Either dengan ServerFailure atau AuthSessionEntity
+  Future<Either<Failure, AuthSessionEntity>> login({required LoginParams params});
+
+  /// Get current user dari API
+  /// Returns Either dengan Failure atau UserEntity
+  Future<Either<Failure, UserEntity>> getCurrentUser();
+
+  /// Get user dari storage (offline fallback)
+  /// Returns Either dengan CacheFailure atau UserEntity (nullable)
+  Future<Either<Failure, UserEntity?>> getUserFromStorage();
+
+  /// Get tokens dari storage sebagai structured object
+  /// Returns Either dengan CacheFailure atau AuthTokenEntity (nullable)
+  Future<Either<Failure, AuthTokenEntity?>> getTokensFromStorage();
+
+  /// Cek apakah ada token yang tersimpan
+  /// Returns Either dengan CacheFailure atau bool
+  Future<Either<Failure, bool>> hasValidToken();
+
+  /// Hapus semua auth data saat logout
+  /// Returns Either dengan CacheFailure atau void
+  Future<Either<Failure, void>> clearAuth();
+}

@@ -2,11 +2,15 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:simas_mobile/core/network/api_client.dart';
 import 'package:simas_mobile/core/storage/secure_storage.dart';
+import 'package:simas_mobile/features/auth/data/models/auth_token_model.dart';
 
 typedef _RequestCompleter = ({
   RequestOptions requestOptions,
   Completer<Response> completer
 });
+
+/// Callback type for when authentication fails (refresh token expired/invalid)
+typedef AuthFailureCallback = void Function();
 
 /// Interceptor untuk auto-refresh accessToken saat expired.
 /// Menggunakan QueuedInterceptor untuk menghindari race condition.
@@ -16,6 +20,15 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
   final List<_RequestCompleter> _pendingRequests = [];
 
   TokenRefreshInterceptor(this._dio);
+
+  /// Static callback yang dipanggil ketika refresh gagal.
+  /// Harus diset oleh AuthSessionNotifier saat initialization.
+  static AuthFailureCallback? onAuthFailure;
+
+  /// Set callback untuk handle auth failure
+  static void setAuthFailureCallback(AuthFailureCallback callback) {
+    onAuthFailure = callback;
+  }
 
   @override
   Future<void> onRequest(
@@ -28,9 +41,11 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
       return;
     }
 
-    final accessToken = await SecureStorage.getString(SecureStorageKeys.accessToken);
-    if (accessToken != null) {
-      options.headers['Authorization'] = 'Bearer $accessToken';
+    // Baca access token dari structured storage
+    final tokensData = await SecureStorage.getMap(SecureStorageKeys.authTokens);
+    if (tokensData != null) {
+      final tokens = AuthTokenModel.fromJson(tokensData);
+      options.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
     }
     handler.next(options);
   }
@@ -57,14 +72,20 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
       _isRefreshing = true;
 
       try {
-        final (newAccessToken, newRefreshToken) = await _refreshToken();
+        final newTokens = await _refreshToken();
 
-        await SecureStorage.setString(SecureStorageKeys.accessToken, newAccessToken);
-        await SecureStorage.setString(SecureStorageKeys.refreshToken, newRefreshToken);
+        // Simpan tokens sebagai structured object
+        await SecureStorage.setMap(
+          SecureStorageKeys.authTokens,
+          AuthTokenModel(
+            accessToken: newTokens.accessToken,
+            refreshToken: newTokens.refreshToken,
+          ).toJson(),
+        );
 
         // Retry pending requests dengan token baru
         for (final pending in _pendingRequests) {
-          pending.requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
+          pending.requestOptions.headers['Authorization'] = 'Bearer ${newTokens.accessToken}';
           pending.completer.complete(_retry(pending.requestOptions));
         }
         _pendingRequests.clear();
@@ -90,7 +111,14 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
         }
         _pendingRequests.clear();
 
+        // Hapus semua auth data (structured storage)
+        await SecureStorage.remove(SecureStorageKeys.authTokens);
+        await SecureStorage.remove(SecureStorageKeys.userData);
+
+        // Panggil callback untuk notify app bahwa auth gagal
         _isRefreshing = false;
+        onAuthFailure?.call();
+
         handler.reject(refreshError);
       }
       return;
@@ -114,28 +142,28 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
   }
 
   /// Refresh accessToken dan refreshToken
-  Future<(String, String)> _refreshToken() async {
-    final refreshToken = await SecureStorage.getString(
-      SecureStorageKeys.refreshToken,
-    );
-
-    if (refreshToken == null) {
-      throw Exception('Refresh token not found. User may not be logged in.');
+  Future<AuthTokenModel> _refreshToken() async {
+    // Baca refresh token dari structured storage
+    final tokensData = await SecureStorage.getMap(SecureStorageKeys.authTokens);
+    if (tokensData == null) {
+      throw Exception('Auth tokens not found. User may not be logged in.');
     }
+
+    final currentTokens = AuthTokenModel.fromJson(tokensData);
 
     // DummyJSON refresh endpoint
     final response = await _dio.post(
       '/auth/refresh',
-      data: {'refreshToken': refreshToken},
+      data: {'refreshToken': currentTokens.refreshToken},
       options: Options(
         extra: {skipAuthKey: true}, // skip auth interceptor
       ),
     );
 
-    final newAccessToken = response.data['accessToken'] as String;
-    final newRefreshToken = response.data['refreshToken'] as String;
-
-    return (newAccessToken, newRefreshToken);
+    return AuthTokenModel(
+      accessToken: response.data['accessToken'] as String,
+      refreshToken: response.data['refreshToken'] as String,
+    );
   }
 
   /// Retry request dengan options yang sama

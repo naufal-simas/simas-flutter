@@ -1,12 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:simas_mobile/core/errors/exceptions.dart';
 import 'package:simas_mobile/core/network/api_client.dart';
+import 'package:simas_mobile/features/auth/data/models/auth_token_model.dart';
 import 'package:simas_mobile/features/auth/data/models/user_model.dart';
 
 /// Data source untuk autentikasi dari remote API (DummyJSON)
 abstract class AuthRemoteDataSource {
-  /// Login dengan username dan password
-  Future<UserModel> login({
+  /// Login dengan username dan password, returns (user, tokens)
+  Future<(UserModel, AuthTokenModel)> login({
     required String username,
     required String password,
   });
@@ -22,7 +23,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   AuthRemoteDataSourceImpl({Dio? dio}) : _dio = dio ?? ApiClient.instance;
 
   @override
-  Future<UserModel> login({
+  Future<(UserModel, AuthTokenModel)> login({
     required String username,
     required String password,
   }) async {
@@ -39,7 +40,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         ),
       );
 
-      return UserModel.fromJson(response.data as Map<String, dynamic>);
+      final data = response.data as Map<String, dynamic>;
+      final user = UserModel.fromJson(data);
+      final tokens = AuthTokenModel(
+        accessToken: data['accessToken'] as String,
+        refreshToken: data['refreshToken'] as String,
+      );
+
+      return (user, tokens);
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {

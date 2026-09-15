@@ -3,8 +3,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Enum untuk semua key secure storage
 abstract final class SecureStorageKeys {
-  static const String accessToken = 'access_token';
-  static const String refreshToken = 'refresh_token';
+  /// Structured storage untuk auth tokens sebagai object
+  static const String authTokens = 'auth_tokens';
   static const String userData = 'user_data';
 }
 

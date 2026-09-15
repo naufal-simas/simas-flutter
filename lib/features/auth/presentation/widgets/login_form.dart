@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
-import 'package:simas_mobile/features/auth/presentation/providers/auth_provider.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/login_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/field_label.dart';
 
 class LoginForm extends ConsumerStatefulWidget {
@@ -32,7 +33,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
       final identifier = _identifierController.text.trim();
       final password = _passwordController.text;
 
-      ref.read(authProvider.notifier).login(
+      ref.read(loginFormProvider.notifier).login(
             identifier: identifier,
             password: password,
           );
@@ -42,30 +43,32 @@ class _LoginFormState extends ConsumerState<LoginForm> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final authState = ref.watch(authProvider);
-    final authNotifier = ref.read(authProvider.notifier);
+    final loginFormState = ref.watch(loginFormProvider);
 
     // Listen for successful login and navigate
-    ref.listen<AuthState>(authProvider, (previous, next) {
+    ref.listen<AuthSessionState>(authSessionProvider, (previous, next) {
       if (next.isAuthenticated && previous?.isAuthenticated != true) {
         // Clear form fields
         _identifierController.clear();
         _passwordController.clear();
+        // Reset form state
+        ref.read(loginFormProvider.notifier).reset();
         // Navigate to dashboard
         context.go('/dashboard');
       }
     });
 
     // Show error snackbar
-    ref.listen<AuthState>(authProvider, (previous, next) {
+    ref.listen<LoginFormState>(loginFormProvider, (previous, next) {
       if (next.error != null && previous?.error != next.error) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.error!),
             backgroundColor: Colors.red,
           ),
         );
-        authNotifier.clearError();
+        ref.read(loginFormProvider.notifier).clearError();
       }
     });
 
@@ -74,7 +77,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FieldLabel(label: 'Nomor WhatsApp/Email', required: true),
+          const FieldLabel(label: 'Nomor WhatsApp/Email', required: true),
 
           const SizedBox(height: 5),
 
@@ -92,8 +95,8 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             controller: _identifierController,
             keyboardType: TextInputType.emailAddress,
             autovalidateMode: AutovalidateMode.onUserInteraction,
-            enabled: !authState.isLoading,
-            decoration: InputDecoration(
+            enabled: !loginFormState.isLoading,
+            decoration: const InputDecoration(
               hintText: '081234567890 atau email@domain.com',
             ),
             // validator: FormBuilderValidators.compose([ // Nanti ini di-uncoment kalau back-end asli sudah diimplementasi
@@ -112,7 +115,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
 
           const SizedBox(height: 25),
 
-          FieldLabel(label: 'Password', required: true),
+          const FieldLabel(label: 'Password', required: true),
 
           const SizedBox(height: 5),
 
@@ -130,11 +133,11 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             controller: _passwordController,
             obscureText: _obscurePassword,
             autovalidateMode: AutovalidateMode.onUserInteraction,
-            enabled: !authState.isLoading,
+            enabled: !loginFormState.isLoading,
             decoration: InputDecoration(
               hintText: 'Masukan kata sandi',
               suffixIcon: IconButton(
-                onPressed: authState.isLoading
+                onPressed: loginFormState.isLoading
                     ? null
                     : () {
                         setState(() => _obscurePassword = !_obscurePassword);
@@ -157,7 +160,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
           Align(
             alignment: Alignment.centerRight,
             child: InkWell(
-              onTap: authState.isLoading ? null : () {},
+              onTap: loginFormState.isLoading ? null : () {},
               child: Text(
                 'Lupa kata sandi?',
                 style: theme.textTheme.labelMedium?.copyWith(
@@ -176,29 +179,29 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             width: double.infinity,
             height: 45,
             child: ElevatedButton(
-              onPressed: authState.isLoading ? null : _onSubmit,
+              onPressed: loginFormState.isLoading ? null : _onSubmit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 disabledBackgroundColor: AppColors.buttonFill,
                 disabledForegroundColor: AppColors.buttonGreyText,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 textStyle: theme.textTheme.labelLarge,
               ),
-              child: authState.isLoading
-                  ? SizedBox(
+              child: loginFormState.isLoading
+                  ? const SizedBox(
                       height: 20,
                       width: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Colors.white.withValues(alpha: 0.7),
+                          Colors.white70,
                         ),
                       ),
                     )
-                  : Text('Masuk'),
+                  : const Text('Masuk'),
             ),
           ),
         ],

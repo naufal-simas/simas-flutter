@@ -1,89 +1,158 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/router/router_transitions.dart';
-import 'package:simas_mobile/core/storage/secure_storage.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/dashboard_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/login_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/onboarding_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/register_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/register_sso_page.dart';
+import 'package:simas_mobile/features/auth/presentation/pages/splash_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/tos_page.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
 
-final appRouter = GoRouter(
-  initialLocation: '/onboarding',
-  redirect: (context, state) async {
-    final location = state.matchedLocation;
-    final accessToken = await SecureStorage.getString(SecureStorageKeys.accessToken);
-    final isLoggedIn = accessToken != null && accessToken.isNotEmpty;
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
-    const authPages = ['/onboarding', '/login', '/register', '/register-sso', '/tos'];
+/// Notifier untuk refresh router saat auth state berubah
+class RouterNotifier extends ChangeNotifier {
+  final Ref _ref;
 
-    if (isLoggedIn && authPages.contains(location)) {
-      return '/dashboard';
-    }
+  RouterNotifier(this._ref) {
+    _ref.listen<AuthSessionState>(
+      authSessionProvider,
+      (previous, next) => notifyListeners(),
+    );
+  }
+}
 
-    if (!isLoggedIn && !authPages.contains(location)) {
-      return '/onboarding';
-    }
+/// Provider untuk RouterNotifier
+final routerNotifierProvider = Provider<RouterNotifier>((ref) {
+  final notifier = RouterNotifier(ref);
+  ref.onDispose(notifier.dispose);
+  return notifier;
+});
 
-    return location;
-  },
-  routes: <RouteBase>[
-    GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingPage()),
-    GoRoute(
-      path: '/dashboard',
-      pageBuilder: (context, state) {
-        return CustomTransitionPage(
-          key: state.pageKey,
-          child: const DashboardPage(),
-          transitionsBuilder: slideFromBottom,
-        );
-      },
-    ),
-    GoRoute(
-      path: '/tos',
-      pageBuilder: (context, state) {
-        return CustomTransitionPage(
-          key: state.pageKey,
-          child: const TosPage(),
-          transitionsBuilder: slideFromBottom,
-        );
-      },
-    ),
-    GoRoute(
-      path: '/login',
-      pageBuilder: (context, state) {
-        return CustomTransitionPage(
-          key: state.pageKey,
-          child: const LoginPage(),
-          transitionsBuilder: scale,
-        );
-      },
-    ),
-    GoRoute(
-      path: '/register',
-      pageBuilder: (context, state) {
-        return CustomTransitionPage(
-          key: state.pageKey,
-          child: const RegisterPage(),
-          transitionsBuilder: scale,
-        );
-      },
-    ),
-    GoRoute(
-      path: '/register-sso',
-      pageBuilder: (context, state) {
-        final extra = state.extra as Map<String, String>?;
+/// Provider untuk GoRouter yang reaktif terhadap perubahan authSessionProvider
+final routerProvider = Provider<GoRouter>((ref) {
+  final notifier = ref.watch(routerNotifierProvider);
 
-        return CustomTransitionPage(
-          key: state.pageKey,
-          child: RegisterSsoPage(
-            name: extra?['name'] ?? '',
-            email: extra?['email'] ?? '',
-            phoneNumber: extra?['phoneNumber'] ?? '',
-          ),
-          transitionsBuilder: scale,
-        );
-      },
-    ),
-  ],
-);
+  return GoRouter(
+    navigatorKey: _rootNavigatorKey,
+    refreshListenable: notifier,
+    initialLocation: '/splash',
+    redirect: (context, state) {
+      final authState = ref.read(authSessionProvider);
+      final location = state.matchedLocation;
+
+      // 1. Jika auth session belum selesai diinisialisasi, tetap di /splash
+      if (!authState.isInitialized) {
+        return location == '/splash' ? null : '/splash';
+      }
+
+      final isLoggedIn = authState.isAuthenticated;
+
+      // 2. Setelah terinisialisasi, jika posisi masih di /splash, redirect ke tujuan
+      if (location == '/splash') {
+        return isLoggedIn ? '/dashboard' : '/onboarding';
+      }
+
+      const authPages = [
+        '/onboarding',
+        '/login',
+        '/register',
+        '/register-sso',
+        '/tos',
+      ];
+
+      // 3. Jika sudah login tapi mengakses auth pages, redirect ke dashboard
+      if (isLoggedIn && authPages.contains(location)) {
+        return '/dashboard';
+      }
+
+      // 4. Jika belum login dan mengakses protected pages, redirect ke onboarding
+      if (!isLoggedIn && !authPages.contains(location)) {
+        return '/onboarding';
+      }
+
+      return null;
+    },
+    routes: <RouteBase>[
+      GoRoute(
+        path: '/splash',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const SplashPage(),
+            transitionsBuilder: fade,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/onboarding',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const OnboardingPage(),
+            transitionsBuilder: fade,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/dashboard',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const DashboardPage(),
+            transitionsBuilder: slideFromBottom,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/tos',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const TosPage(),
+            transitionsBuilder: slideFromBottom,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/login',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const LoginPage(),
+            transitionsBuilder: scale,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/register',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const RegisterPage(),
+            transitionsBuilder: scale,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/register-sso',
+        pageBuilder: (context, state) {
+          final extra = state.extra as Map<String, String>?;
+
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: RegisterSsoPage(
+              name: extra?['name'] ?? '',
+              email: extra?['email'] ?? '',
+              phoneNumber: extra?['phoneNumber'] ?? '',
+            ),
+            transitionsBuilder: scale,
+          );
+        },
+      ),
+    ],
+  );
+});
