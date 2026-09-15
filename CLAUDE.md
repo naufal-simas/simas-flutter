@@ -275,11 +275,20 @@ class AuthSessionState extends Equatable {
 
 ## Networking
 
-**Dio** singleton with:
+Two Dio clients based on authentication requirement:
+
+**UnauthenticatedApiClient** (`lib/core/network/api_client.dart`):
+- For requests that do NOT require authentication (login, register, refresh token)
+- Uses only `LogInterceptor` (no token refresh)
+- Used directly in datasources for auth endpoints
+
+**AuthenticatedApiClient** (`lib/core/network/api_client.dart`):
+- For requests that require authentication
+- Uses `TokenRefreshInterceptor` for automatic token refresh
+- Uses `LogInterceptor` for request/response logging
 - Base URL from environment variable (`--dart-define=baseUrl=...`)
-- `TokenRefreshInterceptor` for automatic token refresh
-- `LogInterceptor` for request/response logging
-- Error handling via `failureFromDioException` in `lib/core/errors/failures.dart`
+
+Error handling via `failureFromDioException` in `lib/core/errors/failures.dart`.
 
 ## Storage
 
