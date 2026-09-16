@@ -4,15 +4,15 @@ import 'package:simas_mobile/core/network/api_client.dart';
 import 'package:simas_mobile/features/auth/data/models/auth_token_model.dart';
 import 'package:simas_mobile/features/auth/data/models/user_model.dart';
 
-/// Data source untuk autentikasi dari remote API (DummyJSON)
+/// Data source untuk autentikasi dari remote API
 abstract class AuthRemoteDataSource {
-  /// Login dengan username dan password, returns (user, tokens)
-  Future<(UserModel, AuthTokenModel)> login({
-    required String username,
+  /// Login dengan identifier (email/phone) dan password, returns tokens
+  Future<AuthTokenModel> login({
+    required String identifier,
     required String password,
   });
 
-  /// Get current authenticated user
+  /// Get current authenticated user dari endpoint /api/v1/auth/me
   Future<UserModel> getCurrentUser();
 }
 
@@ -28,47 +28,41 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         _unauthenticatedDio = unauthenticatedDio ?? UnauthenticatedClient.instance;
 
   @override
-  Future<(UserModel, AuthTokenModel)> login({
-    required String username,
+  Future<AuthTokenModel> login({
+    required String identifier,
     required String password,
   }) async {
     try {
       final response = await _unauthenticatedDio.post(
-        '/auth/login',
+        '/api/v1/auth/mobile/login',
         data: {
-          'username': username,
+          'email': identifier,
           'password': password,
-          'expiresInMins': 30,
         },
       );
 
       final data = response.data as Map<String, dynamic>;
-      final user = UserModel.fromJson(data);
-      final tokens = AuthTokenModel(
-        accessToken: data['accessToken'] as String,
-        refreshToken: data['refreshToken'] as String,
-      );
+      final tokens = AuthTokenModel.fromJson(data);
 
-      return (user, tokens);
+      return tokens;
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw const ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
     }
   }
 
   @override
   Future<UserModel> getCurrentUser() async {
     try {
-      final response = await _authenticatedDio.get(
-        '/auth/me',
-      );
-
-      return UserModel.fromJson(response.data as Map<String, dynamic>);
+      final response = await _authenticatedDio.get('/api/v1/auth/me');
+      final data = response.data as Map<String, dynamic>;
+      final userData = data['user'] as Map<String, dynamic>;
+      return UserModel.fromJson(userData);
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw const ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
     }
   }
 
@@ -77,10 +71,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     // Parse error message dari response jika ada
     String errorMessage;
-    if (e.response?.data is Map) {
-      errorMessage = e.response?.data['message'] ??
-                     e.response?.data['error'] ??
-                     _getDefaultMessage(statusCode);
+    if (e.response?.data is Map<String, dynamic>) {
+      final responseData = e.response!.data as Map<String, dynamic>;
+      errorMessage = responseData['message'] as String? ?? _getDefaultMessage(statusCode);
     } else {
       errorMessage = _getDefaultMessage(statusCode);
     }
@@ -91,18 +84,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   String _getDefaultMessage(int? statusCode) {
     switch (statusCode) {
       case 400:
-        return 'Username atau password tidak valid.';
+        return 'Request tidak valid. Periksa data yang dikirim.';
       case 401:
-        return 'Username atau password salah. Silakan coba lagi.';
-      case 404:
-        return 'Akun tidak ditemukan.';
+        return 'Autentikasi tidak valid.';
+      case 403:
+        return 'Anda tidak memiliki akses ke fitur ini.';
       case 429:
         return 'Terlalu banyak percobaan login. Silakan coba beberapa saat lagi.';
       case 500:
-      case 502:
-        return 'Internal Server Error.';
-      case 503:
-        return 'Server sedang maintenance. Silakan coba beberapa saat lagi.';
+        return 'Terjadi kesalahan server.';
       default:
         return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.';
     }

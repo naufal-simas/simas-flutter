@@ -68,6 +68,7 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
           AuthTokenModel(
             accessToken: newTokens.accessToken,
             refreshToken: newTokens.refreshToken,
+            expiresIn: newTokens.expiresIn,
           ).toJson(),
         );
 
@@ -140,13 +141,15 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
     final currentTokens = AuthTokenModel.fromJson(tokensData);
 
     final response = await UnauthenticatedClient.instance.post(
-      '/auth/refresh',
-      data: {'refreshToken': currentTokens.refreshToken},
+      '/api/v1/auth/mobile/refresh',
+      data: {'refresh_token': currentTokens.refreshToken},
     );
 
+    final responseData = response.data as Map<String, dynamic>;
     return AuthTokenModel(
-      accessToken: response.data['accessToken'] as String,
-      refreshToken: response.data['refreshToken'] as String,
+      accessToken: responseData['access_token'] as String,
+      refreshToken: responseData['refresh_token'] as String,
+      expiresIn: responseData['expires_in'] as int? ?? currentTokens.expiresIn,
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:simas_mobile/features/auth/business/usecases/get_current_user_usecase.dart';
 import 'package:simas_mobile/features/auth/business/usecases/login_usecase.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/auth_provider_dependencies.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
@@ -50,6 +51,8 @@ class LoginFormNotifier extends Notifier<LoginFormState> {
   }
 
   LoginUsecase get _loginUsecase => ref.read(loginUsecaseProvider);
+  GetCurrentUserUsecase get _getCurrentUserUsecase =>
+      ref.read(getCurrentUserUsecaseProvider);
 
   /// Login dengan identifier (email/phone) dan password
   /// Menggunakan Either.fold() untuk explicit error handling
@@ -64,7 +67,7 @@ class LoginFormNotifier extends Notifier<LoginFormState> {
       password: password,
     );
 
-    // Login akan save token dan user data ke storage
+    // Login akan save tokens ke storage
     final result = await _loginUsecase(params);
 
     // Gunakan fold untuk handle Either<Failure, AuthSessionEntity>
@@ -77,9 +80,25 @@ class LoginFormNotifier extends Notifier<LoginFormState> {
         );
         return false;
       },
-      (session) {
-        // Handle success - update session state dengan user yang baru login
-        ref.read(authSessionProvider.notifier).setUser(session.user);
+      (session) async {
+        // Handle success - update session state dengan tokens
+        // User belum ada dari login endpoint, akan diambil dari endpoint terpisah
+        ref.read(authSessionProvider.notifier).setTokens(session.tokens);
+
+        // Langsung fetch user data setelah login berhasil
+        // Jika gagal fetch user, login tetap berhasil (tokens sudah tersimpan)
+        // User akan diambil dari cache atau di-fetch saat app restart
+        final userResult = await _getCurrentUserUsecase();
+        userResult.fold(
+          (_) {
+            // Gagal fetch user - biarkan, tokens sudah tersimpan
+            // User akan di-fetch lagi saat app restart
+          },
+          (user) {
+            ref.read(authSessionProvider.notifier).setUser(user);
+          },
+        );
+
         state = state.copyWith(isLoading: false);
         return true;
       },

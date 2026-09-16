@@ -33,9 +33,10 @@ class DashboardPage extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             if (authState.user != null) ...[
-              Text('Welcome, ${authState.user!.firstName}!'),
+              Text('Welcome, ${authState.user!.name}!'),
               const SizedBox(height: 8),
               Text('Email: ${authState.user!.email}'),
+              Text('Role: ${authState.user!.role}'),
             ] else const Text('Loading...'),
             const SizedBox(height: 32),
             ElevatedButton(

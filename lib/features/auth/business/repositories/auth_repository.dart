@@ -8,8 +8,8 @@ import 'package:simas_mobile/features/auth/business/usecases/login_usecase.dart'
 /// Repository interface untuk autentikasi
 /// Menggunakan Either pattern untuk explicit error handling
 abstract class AuthRepository {
-  /// Login dengan username dan password
-  /// Returns Either dengan ServerFailure atau AuthSessionEntity
+  /// Login dengan identifier (email/phone) dan password
+  /// Returns Either dengan ServerFailure atau AuthSessionEntity (tokens only)
   Future<Either<Failure, AuthSessionEntity>> login({required LoginParams params});
 
   /// Get current user dari API

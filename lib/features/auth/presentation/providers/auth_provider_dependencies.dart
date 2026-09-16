@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simas_mobile/features/auth/business/repositories/auth_repository.dart';
+import 'package:simas_mobile/features/auth/business/usecases/get_current_user_usecase.dart';
 import 'package:simas_mobile/features/auth/business/usecases/login_usecase.dart';
 import 'package:simas_mobile/features/auth/data/datasources/auth_local_datasource.dart';
 import 'package:simas_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
@@ -31,4 +32,10 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 final loginUsecaseProvider = Provider<LoginUsecase>((ref) {
   final repository = ref.watch(authRepositoryProvider);
   return LoginUsecase(repository);
+});
+
+/// Use case provider untuk mengambil data user saat ini
+final getCurrentUserUsecaseProvider = Provider<GetCurrentUserUsecase>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return GetCurrentUserUsecase(repository);
 });

@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simas_mobile/core/network/network_info.dart';
 import 'package:simas_mobile/core/network/token_refresh_interceptor.dart';
+import 'package:simas_mobile/features/auth/business/entities/auth_token_entity.dart';
 import 'package:simas_mobile/features/auth/business/entities/user_entity.dart';
 import 'package:simas_mobile/features/auth/business/repositories/auth_repository.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/auth_provider_dependencies.dart';
@@ -9,35 +10,39 @@ import 'package:simas_mobile/features/auth/presentation/providers/auth_provider_
 /// State untuk authentication session dengan Equatable
 class AuthSessionState extends Equatable {
   final UserEntity? user;
+  final AuthTokenEntity? tokens;
   final bool isLoading;
   final bool isInitialized;
 
   const AuthSessionState({
     this.user,
+    this.tokens,
     this.isLoading = false,
     this.isInitialized = false,
   });
 
-  /// Check if user is authenticated
-  bool get isAuthenticated => user != null;
+  /// Check if user is authenticated (based on valid tokens)
+  bool get isAuthenticated => tokens != null && tokens!.isValid;
 
   /// Check if currently loading user data
   bool get isLoadingUser => isLoading && user == null;
 
   AuthSessionState copyWith({
     UserEntity? user,
+    AuthTokenEntity? tokens,
     bool? isLoading,
     bool? isInitialized,
   }) {
     return AuthSessionState(
       user: user ?? this.user,
+      tokens: tokens ?? this.tokens,
       isLoading: isLoading ?? this.isLoading,
       isInitialized: isInitialized ?? this.isInitialized,
     );
   }
 
   @override
-  List<Object?> get props => [user, isLoading, isInitialized];
+  List<Object?> get props => [user, tokens, isLoading, isInitialized];
 }
 
 /// Notifier untuk authentication session state menggunakan Riverpod 3.x syntax
@@ -62,13 +67,13 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
     // Gunakan ignorePatterns karena kita tidak bisa async di callback sinkron
     // ignore: discarded_futures
     _authRepository.clearAuth();
-    // Reset state - user jadi null, isAuthenticated = false
+    // Reset state - tokens jadi null, isAuthenticated = false
     state = const AuthSessionState(isInitialized: true);
   }
 
   /// Cek status auth saat app di-load
   Future<void> _checkAuthStatus() async {
-    // Check if we have a valid token
+    // Check if we have valid tokens
     final hasTokenResult = await _authRepository.hasValidToken();
 
     // If can't read storage, try to continue anyway
@@ -85,16 +90,23 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
       return;
     }
 
-    // Fast-path: Ambil cached user dari SecureStorage terlebih dahulu
+    // Fast-path: Ambil cached tokens dan user dari SecureStorage terlebih dahulu
     // agar session langsung aktif tanpa harus menunggu network request
+    final cachedTokensResult = await _authRepository.getTokensFromStorage();
+    final cachedTokens = cachedTokensResult.fold(
+      (_) => null,
+      (tokens) => tokens,
+    );
+
     final cachedUserResult = await _authRepository.getUserFromStorage();
     final cachedUser = cachedUserResult.fold(
       (_) => null,
       (user) => user,
     );
 
-    if (cachedUser != null && ref.mounted) {
+    if (cachedTokens != null && ref.mounted) {
       state = AuthSessionState(
+        tokens: cachedTokens,
         user: cachedUser,
         isLoading: false,
         isInitialized: true,
@@ -114,41 +126,54 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
 
     if (!stillHasToken) return;
 
-    if (isConnected) {
+    if (isConnected && cachedUser == null) {
+      // Hanya fetch user jika ada koneksi dan belum ada cached user
+      // Jika sudah ada cached user, gunakan yang cached
       final userResult = await _authRepository.getCurrentUser();
       if (!ref.mounted) return;
 
       userResult.fold(
         (_) {
-          // On failure, keep cached user if available, otherwise reset
-          if (state.user == null) {
-            state = const AuthSessionState(isInitialized: true);
-          } else {
+          // On failure, keep cached data if available, otherwise just authenticated without user
+          if (state.tokens != null) {
             state = state.copyWith(isLoading: false, isInitialized: true);
+          } else {
+            state = const AuthSessionState(isInitialized: true);
           }
         },
         (user) {
           state = AuthSessionState(
             user: user,
+            tokens: cachedTokens,
             isLoading: false,
             isInitialized: true,
           );
         },
       );
-    } else if (cachedUser == null) {
-      // Tidak ada internet dan tidak ada data user tersimpan
-      if (ref.mounted) {
-        state = const AuthSessionState(isInitialized: true);
-      }
     } else {
-      // Use cached user with offline mode
+      // Use cached data with offline mode
       if (ref.mounted) {
         state = state.copyWith(isLoading: false, isInitialized: true);
       }
     }
   }
 
-  /// Set user setelah login berhasil
+  /// Set tokens dan user setelah login berhasil
+  void setSession({AuthTokenEntity? tokens, UserEntity? user}) {
+    state = AuthSessionState(
+      tokens: tokens,
+      user: user,
+      isLoading: false,
+      isInitialized: true,
+    );
+  }
+
+  /// Set tokens setelah login berhasil (tanpa user dari login endpoint)
+  void setTokens(AuthTokenEntity tokens) {
+    state = state.copyWith(tokens: tokens, isLoading: false, isInitialized: true);
+  }
+
+  /// Set user setelah user data berhasil diambil
   void setUser(UserEntity user) {
     state = state.copyWith(user: user, isLoading: false, isInitialized: true);
   }

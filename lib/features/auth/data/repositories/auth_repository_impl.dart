@@ -42,21 +42,19 @@ class AuthRepositoryImpl implements AuthRepository {
     required LoginParams params,
   }) async {
     try {
-      // 1. PRIMARY: Get from remote
-      final (user, tokens) = await remoteDataSource.login(
-        username: params.identifier,
+      // 1. PRIMARY: Get tokens from remote
+      final tokens = await remoteDataSource.login(
+        identifier: params.identifier,
         password: params.password,
       );
 
-      // 2. MANDATORY CACHE: Simpan ke local storage
+      // 2. MANDATORY CACHE: Simpan tokens ke local storage
       // Jika gagal cache, LOGIN GAGAL (tidak bisa offline mode)
       // Ini penting agar user bisa akses offline setelah login
-      await Future.wait([
-        localDataSource.saveTokens(tokens),
-        localDataSource.saveUser(user),
-      ]);
+      await localDataSource.saveTokens(tokens);
 
-      return Right(AuthSessionEntity(user: user, tokens: tokens));
+      // User belum ada dari login endpoint, return null
+      return Right(AuthSessionEntity(tokens: tokens));
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message, statusCode: e.statusCode));
     } on DioException catch (e) {
