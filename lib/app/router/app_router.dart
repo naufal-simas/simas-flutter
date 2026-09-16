@@ -5,6 +5,7 @@ import 'package:simas_mobile/app/router/router_transitions.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/dashboard_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/login_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/onboarding_page.dart';
+import 'package:simas_mobile/features/auth/presentation/pages/otp_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/register_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/register_sso_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/splash_page.dart';
@@ -62,6 +63,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/register',
         '/register-sso',
         '/tos',
+        '/otp-register-email',
       ];
 
       // 3. Jika sudah login tapi mengakses auth pages, redirect ke dashboard
@@ -149,6 +151,16 @@ final routerProvider = Provider<GoRouter>((ref) {
               email: extra?['email'] ?? '',
               phoneNumber: extra?['phoneNumber'] ?? '',
             ),
+            transitionsBuilder: scale,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/otp-register-email',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const OtpPage(),
             transitionsBuilder: scale,
           );
         },
