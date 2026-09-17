@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pinput/pinput.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/utils/common_input_formatter.dart';
+import 'package:simas_mobile/core/widgets/countdown_timer.dart';
 
 class OtpForm extends ConsumerStatefulWidget {
   const OtpForm({super.key});
@@ -123,8 +124,14 @@ class _OtpFormState extends ConsumerState<OtpForm> {
                   Icon(Icons.hourglass_top, size: 16, color: AppColors.primary),
                   const SizedBox(width: 4),
                   Text(
-                    'Kode berlaku selama 02:59',
+                    'Kode berlaku selama ',
                     style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  CountdownTimer(
+                    seconds: 180,
+                    textStyle: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
