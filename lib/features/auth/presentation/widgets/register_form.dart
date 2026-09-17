@@ -213,8 +213,18 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                     color: AppColors.buttonGrayBorder,
                     width: 1.5,
                   ),
-                  onChanged: (value) {
-                    setState(() => _acceptedTerms = value ?? false);
+
+                  onChanged: (value) async {
+                    if (_acceptedTerms == true) {
+                      setState(() => _acceptedTerms = false);
+                      return;
+                    }
+
+                    final result = await context.push<bool?>('/tos?return_agreement=true');
+
+                    if (result == true) {
+                      setState(() => _acceptedTerms = true);
+                    }
                   },
                 ),
               ),

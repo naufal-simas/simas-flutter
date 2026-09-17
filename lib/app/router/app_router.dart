@@ -112,9 +112,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/tos',
         pageBuilder: (context, state) {
+          final returnAgreement = state.uri.queryParameters['return_agreement'] == 'true';
+
           return CustomTransitionPage(
             key: state.pageKey,
-            child: const TosPage(),
+            child: TosPage(returnAgreement: returnAgreement),
             transitionsBuilder: slideFromBottom,
           );
         },
