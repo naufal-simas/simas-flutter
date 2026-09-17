@@ -505,7 +505,7 @@ Package yang saat ini tersedia:
 - `flutter_riverpod` | `go_router` | `dio` | `flutter_secure_storage`
 - `shared_preferences` | `form_builder_validators` | `internet_connection_checker_plus`
 - `flutter_svg` | `carousel_slider` | `cupertino_icons`
-- `fpdart` | `equatable`
+- `fpdart` | `equatable` | `pinput`
 
 Jika membutuhkan package tambahan:
 1. **Jangan langsung install** - ajukan permintaan dengan penjelasan lengkap
@@ -584,3 +584,4 @@ When adding a new feature, follow this checklist:
 | `cupertino_icons` | 1.0.8 |
 | `fpdart` | 1.2.0 |
 | `equatable` | 2.1.0 |
+| `pinput` | 6.0.2 |
