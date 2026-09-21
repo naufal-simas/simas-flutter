@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/otp_form_provider.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/register_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/field_label.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/phone_form_field.dart';
 
@@ -49,9 +51,57 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
     super.dispose();
   }
 
+  void _onSubmit() async {
+    if (_formKey.currentState?.validate() ?? false) {
+      // Format phone number: remove dashes and prepend country code
+      final phoneNumber = '62${_phoneController.text.replaceAll('-', '')}';
+
+      final success = await ref.read(registerFormProvider.notifier).register(
+            namaLengkap: _nameController.text.trim(),
+            email: _emailController.text.trim().toLowerCase(),
+            noWhatsapp: phoneNumber,
+            password: _passwordController.text,
+            confirmPassword: _confirmationController.text,
+            setujuiKebijakan: _acceptedTerms,
+          );
+
+      if (success && mounted) {
+        // Set email dan expiresIn ke otpFormProvider sebelum navigasi
+        final formState = ref.read(registerFormProvider);
+        final email = formState.successEmail;
+        final expiresIn = formState.expiresIn;
+
+        if (email != null) {
+          // Set ke otpFormProvider
+          ref.read(otpFormProvider.notifier).setEmail(email);
+          if (expiresIn != null) {
+            ref.read(otpFormProvider.notifier).setExpiresIn(expiresIn);
+          }
+          // Navigate to OTP page
+          context.push('/otp-register-email');
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final formState = ref.watch(registerFormProvider);
+
+    // Listen for errors and show snackbar
+    ref.listen<RegisterFormState>(registerFormProvider, (previous, next) {
+      if (next.error != null && previous?.error != next.error) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(next.error!),
+            backgroundColor: AppColors.errorMain,
+          ),
+        );
+        ref.read(registerFormProvider.notifier).clearError();
+      }
+    });
 
     return Form(
       key: _formKey,
@@ -72,6 +122,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             controller: _nameController,
             textCapitalization: TextCapitalization.words,
             autovalidateMode: AutovalidateMode.onUserInteraction,
+            keyboardType: TextInputType.name,
             decoration: const InputDecoration(hintText: 'Contoh: John Doe'),
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
@@ -136,6 +187,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           TextFormField(
             controller: _passwordController,
             obscureText: _obscurePassword,
+            keyboardType: TextInputType.visiblePassword,
             autovalidateMode: AutovalidateMode.onUserInteraction,
             decoration: InputDecoration(
               hintText: 'Masukan kata sandi',
@@ -152,7 +204,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             ),
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
-              FormBuilderValidators.minLength(8),
+              FormBuilderValidators.password(),
             ]),
           ),
 
@@ -171,6 +223,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           TextFormField(
             controller: _confirmationController,
             obscureText: _obscureConfirmation,
+            keyboardType: TextInputType.visiblePassword,
             autovalidateMode: AutovalidateMode.onUserInteraction,
             decoration: InputDecoration(
               hintText: 'Masukan konfirmasi kata sandi',
@@ -278,8 +331,8 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             width: double.infinity,
             height: 45,
             child: ElevatedButton(
-              onPressed: _acceptedTerms
-                  ? () => _formKey.currentState?.validate()
+              onPressed: _acceptedTerms && !formState.isLoading
+                  ? _onSubmit
                   : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
@@ -291,7 +344,16 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                 ),
                 textStyle: theme.textTheme.labelLarge,
               ),
-              child: const Text('Lanjutkan'),
+              child: formState.isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Lanjutkan'),
             ),
           ),
         ],

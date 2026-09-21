@@ -4,6 +4,8 @@ import 'package:simas_mobile/core/errors/exceptions.dart';
 import 'package:simas_mobile/core/errors/failures.dart';
 import 'package:simas_mobile/features/auth/business/entities/auth_session_entity.dart';
 import 'package:simas_mobile/features/auth/business/entities/auth_token_entity.dart';
+import 'package:simas_mobile/features/auth/business/entities/register_response_entity.dart';
+import 'package:simas_mobile/features/auth/business/entities/resend_otp_response_entity.dart';
 import 'package:simas_mobile/features/auth/business/entities/user_entity.dart';
 import 'package:simas_mobile/features/auth/business/repositories/auth_repository.dart';
 import 'package:simas_mobile/features/auth/business/usecases/login_usecase.dart';
@@ -136,6 +138,88 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(CacheFailure(message: e.message));
     } catch (e) {
       return Left(CacheFailure(message: 'Failed to clear auth: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, RegisterResponseEntity>> register({
+    required String namaLengkap,
+    required String email,
+    required String noWhatsapp,
+    required String password,
+    required String confirmPassword,
+    required bool setujuiKebijakan,
+  }) async {
+    try {
+      // Call register API
+      final response = await remoteDataSource.register(
+        namaLengkap: namaLengkap,
+        email: email,
+        noWhatsapp: noWhatsapp,
+        password: password,
+        confirmPassword: confirmPassword,
+        setujuiKebijakan: setujuiKebijakan,
+      );
+
+      // Email dan expiresIn akan dikirim via route parameter ke OTP page
+      // Tidak perlu disimpan ke storage lagi
+
+      return Right(response);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, statusCode: e.statusCode));
+    } on DioException catch (e) {
+      return Left(failureFromDioException(e));
+    } catch (e) {
+      return Left(ServerFailure(message: 'Unexpected error: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthSessionEntity>> verifyOtp({
+    required String email,
+    required String otpCode,
+  }) async {
+    try {
+      // Call verify OTP API - returns AuthTokenModel directly
+      final tokens = await remoteDataSource.verifyOtp(
+        email: email,
+        otpCode: otpCode,
+      );
+
+      // MANDATORY CACHE: Save tokens to storage
+      // Jika gagal cache, VERIFY GAGAL (user tidak bisa login)
+      await localDataSource.saveTokens(tokens);
+
+      // Email tidak perlu di-clear dari storage karena tidak disimpan lagi
+
+      return Right(AuthSessionEntity(tokens: tokens));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, statusCode: e.statusCode));
+    } on DioException catch (e) {
+      return Left(failureFromDioException(e));
+    } on CacheException catch (_) {
+      return const Left(CacheFailure(
+        message: 'Verifikasi berhasil tapi gagal menyimpan data login. '
+            'Silakan coba lagi.',
+      ));
+    } catch (e) {
+      return Left(ServerFailure(message: 'Unexpected error: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, ResendOtpResponseEntity>> resendOtp({
+    required String email,
+  }) async {
+    try {
+      final response = await remoteDataSource.resendOtp(email: email);
+      return Right(response);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, statusCode: e.statusCode));
+    } on DioException catch (e) {
+      return Left(failureFromDioException(e));
+    } catch (e) {
+      return Left(ServerFailure(message: 'Unexpected error: $e'));
     }
   }
 

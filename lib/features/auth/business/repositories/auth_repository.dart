@@ -2,6 +2,8 @@ import 'package:fpdart/fpdart.dart';
 import 'package:simas_mobile/core/errors/failures.dart';
 import 'package:simas_mobile/features/auth/business/entities/auth_session_entity.dart';
 import 'package:simas_mobile/features/auth/business/entities/auth_token_entity.dart';
+import 'package:simas_mobile/features/auth/business/entities/register_response_entity.dart';
+import 'package:simas_mobile/features/auth/business/entities/resend_otp_response_entity.dart';
 import 'package:simas_mobile/features/auth/business/entities/user_entity.dart';
 import 'package:simas_mobile/features/auth/business/usecases/login_usecase.dart';
 
@@ -31,4 +33,28 @@ abstract class AuthRepository {
   /// Hapus semua auth data saat logout
   /// Returns Either dengan CacheFailure atau void
   Future<Either<Failure, void>> clearAuth();
+
+  /// Register akun baru wali murid
+  /// Returns Either dengan Failure atau RegisterResponseEntity
+  Future<Either<Failure, RegisterResponseEntity>> register({
+    required String namaLengkap,
+    required String email,
+    required String noWhatsapp,
+    required String password,
+    required String confirmPassword,
+    required bool setujuiKebijakan,
+  });
+
+  /// Verify OTP untuk aktivasi akun
+  /// Returns Either dengan Failure atau AuthSessionEntity (karena langsung login)
+  Future<Either<Failure, AuthSessionEntity>> verifyOtp({
+    required String email,
+    required String otpCode,
+  });
+
+  /// Request kirim ulang OTP
+  /// Returns Either dengan Failure atau ResendOtpResponseEntity
+  Future<Either<Failure, ResendOtpResponseEntity>> resendOtp({
+    required String email,
+  });
 }

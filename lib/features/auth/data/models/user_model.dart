@@ -15,7 +15,7 @@ class UserModel extends UserEntity {
     required super.emailVerified,
     super.emailVerifiedAt,
     required super.isPasswordUpdated,
-    required super.lastLoginAt,
+    super.lastLoginAt,
     required super.createdAt,
     required super.updatedAt,
   });
@@ -36,7 +36,9 @@ class UserModel extends UserEntity {
           ? DateTime.parse(json['email_verified_at'] as String)
           : null,
       isPasswordUpdated: json['is_password_updated'] as bool,
-      lastLoginAt: DateTime.parse(json['last_login_at'] as String),
+      lastLoginAt: json['last_login_at'] != null
+          ? DateTime.parse(json['last_login_at'] as String)
+          : null,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );
@@ -55,7 +57,7 @@ class UserModel extends UserEntity {
       'email_verified': emailVerified,
       'email_verified_at': emailVerifiedAt?.toIso8601String(),
       'is_password_updated': isPasswordUpdated,
-      'last_login_at': lastLoginAt.toIso8601String(),
+      'last_login_at': lastLoginAt?.toIso8601String(),
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };

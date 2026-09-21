@@ -14,7 +14,7 @@ class UserEntity extends Equatable {
   final bool emailVerified;
   final DateTime? emailVerifiedAt;
   final bool isPasswordUpdated;
-  final DateTime lastLoginAt;
+  final DateTime? lastLoginAt;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -30,7 +30,7 @@ class UserEntity extends Equatable {
     required this.emailVerified,
     this.emailVerifiedAt,
     required this.isPasswordUpdated,
-    required this.lastLoginAt,
+    this.lastLoginAt,
     required this.createdAt,
     required this.updatedAt,
   });

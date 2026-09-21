@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:simas_mobile/core/errors/exceptions.dart';
 import 'package:simas_mobile/core/network/api_client.dart';
 import 'package:simas_mobile/features/auth/data/models/auth_token_model.dart';
+import 'package:simas_mobile/features/auth/data/models/register_response_model.dart';
+import 'package:simas_mobile/features/auth/data/models/resend_otp_response_model.dart';
 import 'package:simas_mobile/features/auth/data/models/user_model.dart';
 
 /// Data source untuk autentikasi dari remote API
@@ -14,6 +16,28 @@ abstract class AuthRemoteDataSource {
 
   /// Get current authenticated user dari endpoint /api/v1/auth/me
   Future<UserModel> getCurrentUser();
+
+  /// Register akun baru wali murid
+  /// Returns RegisterResponseModel dengan message dan email
+  Future<RegisterResponseModel> register({
+    required String namaLengkap,
+    required String email,
+    required String noWhatsapp,
+    required String password,
+    required String confirmPassword,
+    required bool setujuiKebijakan,
+  });
+
+  /// Verify OTP untuk aktivasi akun
+  /// Returns AuthTokenModel dengan tokens (karena langsung login)
+  Future<AuthTokenModel> verifyOtp({
+    required String email,
+    required String otpCode,
+  });
+
+  /// Request kirim ulang OTP
+  /// Returns ResendOtpResponseModel dengan message dan expiresIn
+  Future<ResendOtpResponseModel> resendOtp({required String email});
 }
 
 /// Implementasi AuthRemoteDataSource menggunakan Dio
@@ -59,6 +83,79 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final data = response.data as Map<String, dynamic>;
       final userData = data['user'] as Map<String, dynamic>;
       return UserModel.fromJson(userData);
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    } catch (e) {
+      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+    }
+  }
+
+  @override
+  Future<RegisterResponseModel> register({
+    required String namaLengkap,
+    required String email,
+    required String noWhatsapp,
+    required String password,
+    required String confirmPassword,
+    required bool setujuiKebijakan,
+  }) async {
+    try {
+      final response = await _unauthenticatedDio.post(
+        '/api/v1/auth/mobile/register',
+        data: {
+          'nama_lengkap': namaLengkap,
+          'email': email,
+          'no_whatsapp': noWhatsapp,
+          'password': password,
+          'confirm_password': confirmPassword,
+          'setuju_kebijakan': setujuiKebijakan,
+        },
+      );
+
+      final data = response.data as Map<String, dynamic>;
+      return RegisterResponseModel.fromJson(data);
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    } catch (e) {
+      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+    }
+  }
+
+  @override
+  Future<AuthTokenModel> verifyOtp({
+    required String email,
+    required String otpCode,
+  }) async {
+    try {
+      final response = await _unauthenticatedDio.post(
+        '/api/v1/auth/mobile/verify-otp',
+        data: {
+          'email': email,
+          'otp_code': otpCode,
+        },
+      );
+
+      final data = response.data as Map<String, dynamic>;
+      return AuthTokenModel.fromJson(data);
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    } catch (e) {
+      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+    }
+  }
+
+  @override
+  Future<ResendOtpResponseModel> resendOtp({required String email}) async {
+    try {
+      final response = await _unauthenticatedDio.post(
+        '/api/v1/auth/mobile/resend-otp',
+        data: {
+          'email': email,
+        },
+      );
+
+      final data = response.data as Map<String, dynamic>;
+      return ResendOtpResponseModel.fromJson(data);
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {

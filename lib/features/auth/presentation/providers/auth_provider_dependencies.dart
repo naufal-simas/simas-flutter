@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simas_mobile/features/auth/business/repositories/auth_repository.dart';
 import 'package:simas_mobile/features/auth/business/usecases/get_current_user_usecase.dart';
 import 'package:simas_mobile/features/auth/business/usecases/login_usecase.dart';
+import 'package:simas_mobile/features/auth/business/usecases/register_usecase.dart';
+import 'package:simas_mobile/features/auth/business/usecases/resend_otp_usecase.dart';
+import 'package:simas_mobile/features/auth/business/usecases/verify_otp_usecase.dart';
 import 'package:simas_mobile/features/auth/data/datasources/auth_local_datasource.dart';
 import 'package:simas_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:simas_mobile/features/auth/data/repositories/auth_repository_impl.dart';
@@ -38,4 +41,22 @@ final loginUsecaseProvider = Provider<LoginUsecase>((ref) {
 final getCurrentUserUsecaseProvider = Provider<GetCurrentUserUsecase>((ref) {
   final repository = ref.watch(authRepositoryProvider);
   return GetCurrentUserUsecase(repository);
+});
+
+/// Use case provider untuk registrasi akun baru
+final registerUsecaseProvider = Provider<RegisterUsecase>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return RegisterUsecase(repository);
+});
+
+/// Use case provider untuk verifikasi OTP
+final verifyOtpUsecaseProvider = Provider<VerifyOtpUsecase>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return VerifyOtpUsecase(repository);
+});
+
+/// Use case provider untuk kirim ulang OTP
+final resendOtpUsecaseProvider = Provider<ResendOtpUsecase>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return ResendOtpUsecase(repository);
 });
