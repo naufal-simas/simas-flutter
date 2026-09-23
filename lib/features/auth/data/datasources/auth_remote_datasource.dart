@@ -60,7 +60,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final response = await _unauthenticatedDio.post(
         '/api/v1/auth/mobile/login',
         data: {
-          'email': identifier,
+          'identifier': identifier,
           'password': password,
         },
       );
@@ -79,7 +79,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<UserModel> getCurrentUser() async {
     try {
-      final response = await _authenticatedDio.get('/api/v1/auth/me');
+      final response = await _authenticatedDio.get('/auth/me');
       final data = response.data as Map<String, dynamic>;
       final userData = data['user'] as Map<String, dynamic>;
       return UserModel.fromJson(userData);
