@@ -69,7 +69,7 @@ class _TosPageState extends State<TosPage> with SingleTickerProviderStateMixin {
 
     return Scaffold(
       appBar: AppBar(
-        title: const AppLogo(),
+        title: const AppLogo(darkIcon: true),
         centerTitle: true,
         surfaceTintColor: AppColors.secondaryBlue,
         elevation: 0,

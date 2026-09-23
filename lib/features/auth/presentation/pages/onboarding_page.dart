@@ -170,13 +170,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Widget _buildExpandedRightPanel(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          AppLogo(height: 50),
+          AppLogo(height: 50, darkIcon: theme.brightness == Brightness.light),
 
           SizedBox(height: 36),
 

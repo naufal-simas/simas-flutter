@@ -11,6 +11,8 @@ import 'package:simas_mobile/features/auth/presentation/pages/register_sso_page.
 import 'package:simas_mobile/features/auth/presentation/pages/splash_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/tos_page.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
+import 'package:simas_mobile/features/kyc/presentation/pages/onboarding_kyc_page.dart';
+import 'package:simas_mobile/features/kyc/presentation/pages/waiting_kyc_verification_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -112,7 +114,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/tos',
         pageBuilder: (context, state) {
-          final returnAgreement = state.uri.queryParameters['return_agreement'] == 'true';
+          final returnAgreement =
+              state.uri.queryParameters['return_agreement'] == 'true';
 
           return CustomTransitionPage(
             key: state.pageKey,
@@ -163,6 +166,26 @@ final routerProvider = Provider<GoRouter>((ref) {
           return CustomTransitionPage(
             key: state.pageKey,
             child: const OtpPage(),
+            transitionsBuilder: scale,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/onboarding-kyc',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const OnboardingKycPage(),
+            transitionsBuilder: scaleDown,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/wait-kyc-verification',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const WaitingKycVerificationPage(),
             transitionsBuilder: scale,
           );
         },

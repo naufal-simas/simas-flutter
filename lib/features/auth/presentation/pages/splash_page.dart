@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
-import 'package:simas_mobile/core/widgets/app_logo.dart';
 
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    final theme = Theme.of(context);
+
+    return Scaffold(
       backgroundColor: AppColors.backgroundApp,
       body: Center(
-        child: AppLogo(height: 60),
+        child: SvgPicture.asset(
+          'assets/icons/simas-${theme.brightness == Brightness.light ? 'dark' : 'light'}-logo.svg',
+          height: 120,
+        ),
       ),
     );
   }

@@ -24,6 +24,7 @@ class OnboardingCarousel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final screenSizeType = getScreenSizeType(MediaQuery.widthOf(context));
 
     return SizedBox(
@@ -84,7 +85,7 @@ class OnboardingCarousel extends StatelessWidget {
             top: 25,
             left: 0,
             right: 0,
-            child: AppLogo(),
+            child: AppLogo(darkIcon: theme.brightness == Brightness.light),
           ),
         ],
       ),

@@ -24,7 +24,7 @@ class OtpPage extends ConsumerWidget {
         body: SingleChildScrollView(
           child: Column(
             children: [
-              const CustomAppBar(),
+              const CustomAppBar(darkIcon: true),
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,

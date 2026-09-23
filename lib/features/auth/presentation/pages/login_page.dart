@@ -18,7 +18,7 @@ class LoginPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: AppLogo(),
+        title: AppLogo(darkIcon: true),
         centerTitle: true,
         surfaceTintColor: AppColors.secondaryBlue,
         elevation: 0,
