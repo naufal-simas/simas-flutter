@@ -29,7 +29,7 @@ class _OtpFormState extends ConsumerState<OtpForm> {
     super.initState();
 
     _resendOtpRecognizer = TapGestureRecognizer()
-      ..onTap = _canResend ? _onResendOtp : null;
+      ..onTap = _onResendOtp;
   }
 
   @override
@@ -114,7 +114,6 @@ class _OtpFormState extends ConsumerState<OtpForm> {
         setState(() {
           _canResend = false;
         });
-        _resendOtpRecognizer.onTap = _canResend ? _onResendOtp : null;
       }
     });
 
@@ -144,6 +143,7 @@ class _OtpFormState extends ConsumerState<OtpForm> {
 
               Pinput(
                 controller: _pinController,
+                enabled: !formState.isLoading,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 keyboardType: TextInputType.visiblePassword,
                 length: 6,
@@ -174,15 +174,15 @@ class _OtpFormState extends ConsumerState<OtpForm> {
                     TextSpan(
                       text: 'Kirim Ulang',
                       style: TextStyle(
-                        color: _canResend
+                        color: _canResend && !formState.isLoading
                             ? AppColors.primary
                             : AppColors.buttonGreyText,
-                        decorationColor: _canResend
+                        decorationColor: _canResend && !formState.isLoading
                             ? AppColors.primary
                             : AppColors.buttonGreyText,
                         decoration: TextDecoration.underline,
                       ),
-                      recognizer: _resendOtpRecognizer,
+                      recognizer: _canResend && !formState.isLoading ? _resendOtpRecognizer : null,
                     ),
                   ],
                 ),
@@ -215,10 +215,6 @@ class _OtpFormState extends ConsumerState<OtpForm> {
                       setState(() {
                         _canResend = true;
                       });
-                      // Update recognizer
-                      _resendOtpRecognizer.onTap = _canResend
-                          ? _onResendOtp
-                          : null;
                     },
                     textStyle: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w600,

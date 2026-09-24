@@ -223,6 +223,84 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
+  @override
+  Future<Either<Failure, GoogleOAuthResult>> loginWithGoogle({
+    required String googleToken,
+    required String googleName,
+    required String googleEmail,
+  }) async {
+    try {
+      // Call Google OAuth API
+      final (tokens, oauthResponse) = await remoteDataSource.loginWithGoogle(
+        googleToken: googleToken,
+      );
+
+      // Jika tokens ada, user sudah punya akun (status 200)
+      if (tokens != null) {
+        // MANDATORY CACHE: Simpan tokens ke storage
+        await localDataSource.saveTokens(tokens);
+        return Right(GoogleOAuthSuccess(tokens));
+      }
+
+      // Jika oauthResponse ada, user baru perlu registrasi (status 202)
+      if (oauthResponse != null) {
+        return Right(GoogleOAuthNeedsRegistration(
+          response: oauthResponse,
+          googleName: googleName,
+          googleEmail: googleEmail,
+        ));
+      }
+
+      // Unexpected state - seharusnya tidak terjadi
+      return const Left(ServerFailure(
+        message: 'Response tidak valid dari server.',
+      ));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, statusCode: e.statusCode));
+    } on DioException catch (e) {
+      return Left(failureFromDioException(e));
+    } on CacheException catch (_) {
+      return const Left(CacheFailure(
+        message: 'Login berhasil tapi gagal menyimpan data offline. '
+            'Silakan coba lagi atau periksa penyimpanan perangkat.',
+      ));
+    } catch (e) {
+      return Left(ServerFailure(message: 'Unexpected error: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthSessionEntity>> completeGoogleOAuth({
+    required String tempUserId,
+    required String noWhatsapp,
+    required String namaLengkap,
+  }) async {
+    try {
+      // Call complete Google OAuth API
+      final tokens = await remoteDataSource.completeGoogleOAuth(
+        tempUserId: tempUserId,
+        noWhatsapp: noWhatsapp,
+        namaLengkap: namaLengkap,
+      );
+
+      // MANDATORY CACHE: Simpan tokens ke storage
+      await localDataSource.saveTokens(tokens);
+
+      return Right(AuthSessionEntity(tokens: tokens));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, statusCode: e.statusCode));
+    } on DioException catch (e) {
+      return Left(failureFromDioException(e));
+    } on CacheException catch (_) {
+      return const Left(CacheFailure(
+        message: 'Registrasi berhasil tapi gagal menyimpan data login. '
+            'Silakan coba lagi.',
+      ));
+    } catch (e) {
+      return Left(ServerFailure(message: 'Unexpected error: $e'));
+    }
+  }
+
   /// Try to cache data, ignore failures
   /// Used for NON-CRITICAL operations (like sync user data)
   Future<void> _tryCache(Future<void> Function() cacheOperation) async {

@@ -120,6 +120,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           const SizedBox(height: 10),
           TextFormField(
             controller: _nameController,
+            enabled: !formState.isLoading,
             textCapitalization: TextCapitalization.words,
             autovalidateMode: AutovalidateMode.onUserInteraction,
             keyboardType: TextInputType.name,
@@ -144,6 +145,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           const SizedBox(height: 10),
           TextFormField(
             controller: _emailController,
+            enabled: !formState.isLoading,
             keyboardType: TextInputType.emailAddress,
             autovalidateMode: AutovalidateMode.onUserInteraction,
             decoration: const InputDecoration(
@@ -168,6 +170,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           ),
           const SizedBox(height: 10),
           PhoneFormField(
+            enabled: !formState.isLoading,
             textEditingController: _phoneController,
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
@@ -186,6 +189,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           const SizedBox(height: 10),
           TextFormField(
             controller: _passwordController,
+            enabled: !formState.isLoading,
             obscureText: _obscurePassword,
             keyboardType: TextInputType.visiblePassword,
             autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -222,6 +226,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           const SizedBox(height: 10),
           TextFormField(
             controller: _confirmationController,
+            enabled: !formState.isLoading,
             obscureText: _obscureConfirmation,
             keyboardType: TextInputType.visiblePassword,
             autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -267,7 +272,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                     width: 1.5,
                   ),
 
-                  onChanged: (value) async {
+                  onChanged: formState.isLoading ? null : (value) async {
                     if (_acceptedTerms == true) {
                       setState(() => _acceptedTerms = false);
                       return;
@@ -305,13 +310,13 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                           ),
                           TextSpan(
                             text: 'Syarat & Ketentuan',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: formState.isLoading ? AppColors.textGray : AppColors.primary,
                               decoration: TextDecoration.underline,
-                              decorationColor: AppColors.primary,
+                              decorationColor: formState.isLoading ? AppColors.textGray : AppColors.primary,
                             ),
-                            recognizer: _termsRecognizer,
+                            recognizer: formState.isLoading ? null : _termsRecognizer,
                           ),
                           const TextSpan(
                             text: ' serta Kebijakan Privasi SIMAS untuk pemrosesan data identitas Anda.',

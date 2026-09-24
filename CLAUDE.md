@@ -505,7 +505,37 @@ Package yang saat ini tersedia:
 - `flutter_riverpod` | `go_router` | `dio` | `flutter_secure_storage`
 - `shared_preferences` | `form_builder_validators` | `internet_connection_checker_plus`
 - `flutter_svg` | `carousel_slider` | `cupertino_icons`
-- `fpdart` | `equatable` | `pinput`
+- `fpdart` | `equatable` | `pinput` | `google_sign_in`
+
+### google_sign_in v7.2.0 Usage Guide
+
+Panduan penggunaan google_sign_in v7.2.0 di project ini:
+
+```dart
+import 'package:google_sign_in/google_sign_in.dart';
+
+// 1. Gunakan singleton instance (bukan constructor baru)
+final GoogleSignIn googleSignIn = GoogleSignIn.instance;
+
+// 2. Initialize wajib dipanggil sekali sebelum method lain
+await googleSignIn.initialize(
+  serverClientId: AppConfig.googleServerClientId,
+);
+
+// 3. Untuk sign-in, gunakan authenticate() (bukan signIn())
+final GoogleSignInAccount account = await googleSignIn.authenticate();
+
+// 4. Untuk dapat token, gunakan .authentication (getter, bukan method)
+final String? idToken = account.authentication.idToken;
+// NOTE: Tidak ada accessToken di versi ini - hanya idToken
+```
+
+**Catatan penting:**
+- `GoogleSignIn.instance` - Singleton, jangan buat instance baru dengan `GoogleSignIn()`
+- `initialize()` - WAJIB dipanggil sekali sebelum `authenticate()`
+- `authenticate()` - Method untuk trigger sign-in flow (bukan `signIn()`)
+- `account.authentication` - Getter, bukan method (tanpa `()`)
+- `GoogleSignInAuthentication` hanya memiliki `idToken`, TIDAK ada `accessToken`
 
 Jika membutuhkan package tambahan:
 1. **Jangan langsung install** - ajukan permintaan dengan penjelasan lengkap
@@ -585,3 +615,4 @@ When adding a new feature, follow this checklist:
 | `fpdart` | 1.2.0 |
 | `equatable` | 2.1.0 |
 | `pinput` | 6.0.2 |
+| `google_sign_in` | 7.2.0 |

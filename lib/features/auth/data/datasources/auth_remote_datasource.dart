@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:simas_mobile/core/errors/exceptions.dart';
 import 'package:simas_mobile/core/network/api_client.dart';
 import 'package:simas_mobile/features/auth/data/models/auth_token_model.dart';
+import 'package:simas_mobile/features/auth/data/models/google_oauth_response_model.dart';
 import 'package:simas_mobile/features/auth/data/models/register_response_model.dart';
 import 'package:simas_mobile/features/auth/data/models/resend_otp_response_model.dart';
 import 'package:simas_mobile/features/auth/data/models/user_model.dart';
@@ -12,6 +13,20 @@ abstract class AuthRemoteDataSource {
   Future<AuthTokenModel> login({
     required String identifier,
     required String password,
+  });
+
+  /// Login dengan Google OAuth token
+  /// Returns AuthTokenModel jika sukses (200) atau GoogleOAuthResponseModel jika butuh registrasi (202)
+  Future<(AuthTokenModel?, GoogleOAuthResponseModel?)> loginWithGoogle({
+    required String googleToken,
+  });
+
+  /// Complete Google OAuth registration
+  /// Returns AuthTokenModel setelah registrasi selesai
+  Future<AuthTokenModel> completeGoogleOAuth({
+    required String tempUserId,
+    required String noWhatsapp,
+    required String namaLengkap,
   });
 
   /// Get current authenticated user dari endpoint /api/v1/auth/me
@@ -83,6 +98,71 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final data = response.data as Map<String, dynamic>;
       final userData = data['user'] as Map<String, dynamic>;
       return UserModel.fromJson(userData);
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    } catch (e) {
+      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+    }
+  }
+
+  @override
+  Future<(AuthTokenModel?, GoogleOAuthResponseModel?)> loginWithGoogle({
+    required String googleToken,
+  }) async {
+    try {
+      final response = await _unauthenticatedDio.post(
+        '/api/v1/auth/mobile/oauth',
+        data: {
+          'google_token': googleToken,
+        },
+      );
+
+      final data = response.data as Map<String, dynamic>;
+      final statusCode = response.statusCode;
+
+      // Status 200: User sudah pernah login, return tokens
+      if (statusCode == 200) {
+        final tokens = AuthTokenModel.fromJson(data);
+        return (tokens, null);
+      }
+
+      // Status 202: User baru perlu registrasi, return temp user data
+      if (statusCode == 202) {
+        final oauthResponse = GoogleOAuthResponseModel.fromJson(data);
+        return (null, oauthResponse);
+      }
+
+      // Handle unexpected status code
+      throw ServerException(
+        'Response tidak valid dari server.',
+        statusCode: statusCode,
+      );
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    } catch (e) {
+      if (e is ServerException) rethrow;
+      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+    }
+  }
+
+  @override
+  Future<AuthTokenModel> completeGoogleOAuth({
+    required String tempUserId,
+    required String noWhatsapp,
+    required String namaLengkap,
+  }) async {
+    try {
+      final response = await _unauthenticatedDio.post(
+        '/api/v1/auth/mobile/oauth/complete',
+        data: {
+          'temp_user_id': tempUserId,
+          'no_whatsapp': noWhatsapp,
+          'nama_lengkap': namaLengkap,
+        },
+      );
+
+      final data = response.data as Map<String, dynamic>;
+      return AuthTokenModel.fromJson(data);
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {

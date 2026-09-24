@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simas_mobile/features/auth/business/repositories/auth_repository.dart';
+import 'package:simas_mobile/features/auth/business/usecases/complete_google_oauth_usecase.dart';
 import 'package:simas_mobile/features/auth/business/usecases/get_current_user_usecase.dart';
 import 'package:simas_mobile/features/auth/business/usecases/login_usecase.dart';
+import 'package:simas_mobile/features/auth/business/usecases/login_with_google_usecase.dart';
 import 'package:simas_mobile/features/auth/business/usecases/register_usecase.dart';
 import 'package:simas_mobile/features/auth/business/usecases/resend_otp_usecase.dart';
 import 'package:simas_mobile/features/auth/business/usecases/verify_otp_usecase.dart';
@@ -59,4 +61,16 @@ final verifyOtpUsecaseProvider = Provider<VerifyOtpUsecase>((ref) {
 final resendOtpUsecaseProvider = Provider<ResendOtpUsecase>((ref) {
   final repository = ref.watch(authRepositoryProvider);
   return ResendOtpUsecase(repository);
+});
+
+/// Use case provider untuk login dengan Google
+final loginWithGoogleUsecaseProvider = Provider<LoginWithGoogleUsecase>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return LoginWithGoogleUsecase(repository);
+});
+
+/// Use case provider untuk complete Google OAuth registration
+final completeGoogleOAuthUsecaseProvider = Provider<CompleteGoogleOAuthUsecase>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return CompleteGoogleOAuthUsecase(repository);
 });

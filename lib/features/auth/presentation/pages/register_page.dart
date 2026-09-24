@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
 import 'package:simas_mobile/core/widgets/app_logo.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/register_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/register_form.dart';
 
-class RegisterPage extends StatelessWidget {
+class RegisterPage extends ConsumerWidget {
   const RegisterPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final screenSizeType = getScreenSizeType(MediaQuery.widthOf(context));
     final isAboveMedium = screenSizeType.index > ScreenSizeType.medium.index;
+
+    final formState = ref.watch(registerFormProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -65,14 +69,14 @@ class RegisterPage extends StatelessWidget {
                               style: theme.textTheme.bodyMedium,
                             ),
                             InkWell(
-                              onTap: () => context.pop(),
+                              onTap: formState.isLoading ? null : () => context.pop(),
                               child: Text(
                                 'Masuk di sini',
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
+                                  color: formState.isLoading ? AppColors.textGray : AppColors.primary,
                                   decoration: TextDecoration.underline,
-                                  decorationColor: AppColors.primary,
+                                  decorationColor: formState.isLoading ? AppColors.textGray : AppColors.primary,
                                 ),
                               ),
                             ),

@@ -154,7 +154,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             child: RegisterSsoPage(
               name: extra?['name'] ?? '',
               email: extra?['email'] ?? '',
-              phoneNumber: extra?['phoneNumber'] ?? '',
+              tempUserId: extra?['tempUserId'] ?? '',
             ),
             transitionsBuilder: scale,
           );

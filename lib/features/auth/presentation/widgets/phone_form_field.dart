@@ -4,10 +4,16 @@ import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/utils/phone_number_utils.dart';
 
 class PhoneFormField extends StatelessWidget {
-  const PhoneFormField({super.key, required this._textEditingController, this._autovalidateMode});
+  const PhoneFormField({
+    super.key,
+    required this._textEditingController,
+    this._autovalidateMode,
+    this._enabled = true,
+  });
 
   final TextEditingController _textEditingController;
   final AutovalidateMode? _autovalidateMode;
+  final bool _enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -15,6 +21,7 @@ class PhoneFormField extends StatelessWidget {
 
     return TextFormField(
       controller: _textEditingController,
+      enabled: _enabled,
       keyboardType: TextInputType.phone,
       autovalidateMode: _autovalidateMode,
       inputFormatters: [PhoneNumberFormatter()],

@@ -46,6 +46,7 @@ dependencies:
   fpdart: ^1.2.0
   equatable: ^2.1.0
   pinput: ^6.0.2
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:

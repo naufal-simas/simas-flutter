@@ -1,20 +1,154 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:simas_mobile/app/config/app_config.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
 import 'package:simas_mobile/core/widgets/app_logo.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/login_form_provider.dart';
+import 'package:simas_mobile/features/auth/presentation/providers/login_sso_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/login_form.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  ConsumerState<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends ConsumerState<LoginPage> {
+  /// Flag to prevent multiple simultaneous Google sign-in attempts
+  bool _isGoogleSigningIn = false;
+
+  Future<void> _handleGoogleSignIn() async {
+    // Prevent multiple simultaneous sign-in attempts
+    if (_isGoogleSigningIn) return;
+
+    setState(() => _isGoogleSigningIn = true);
+
+    final GoogleSignIn googleSignIn = GoogleSignIn.instance;
+
+    try {
+      // Initialize Google Sign-In (must be called once)
+      await googleSignIn.initialize(
+        serverClientId: AppConfig.googleServerClientId,
+        clientId: AppConfig.googleClientId,
+      );
+
+      // Trigger Google Sign-In flow
+      // authenticate() returns null when user cancels the sign-in
+      final GoogleSignInAccount googleAccount = await googleSignIn
+          .authenticate();
+
+      // Get authentication tokens
+      final GoogleSignInAuthentication googleAuth =
+          googleAccount.authentication;
+      final String? idToken = googleAuth.idToken;
+
+      if (idToken == null) {
+        if (mounted) {
+          setState(() => _isGoogleSigningIn = false);
+          _showError('Gagal mendapatkan token dari Google. Silakan coba lagi.');
+        }
+        return;
+      }
+
+      // Call login with Google usecase
+      final result = await ref.read(loginSsoFormProvider.notifier).loginWithGoogle(
+        googleToken: idToken,
+        googleName: googleAccount.displayName ?? '',
+        googleEmail: googleAccount.email,
+      );
+
+      if (!mounted) return;
+
+      // Handle result based on type
+      switch (result) {
+        case LoginWithGoogleNeedsRegistration():
+          // User baru perlu registrasi - redirect ke register-sso
+          context.pushReplacement(
+            '/register-sso',
+            extra: {
+              'name': result.googleName,
+              'email': result.googleEmail,
+              'tempUserId': result.tempUserId,
+            },
+          );
+        case LoginWithGoogleSuccess():
+          // Login berhasil - redirect ke dashboard
+          // AuthSessionProvider sudah di-update di LoginSsoFormNotifier
+          context.go('/dashboard');
+        case LoginWithGoogleFailure():
+          // Error sudah di-set di state dan akan ditampilkan via listener
+          // Tidak perlu redirect
+          break;
+      }
+    } on GoogleSignInException catch (e) {
+      // Handle specific Google Sign-In errors
+      if (mounted) {
+        setState(() => _isGoogleSigningIn = false);
+        _showError(_getGoogleSignInErrorMessage(e));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isGoogleSigningIn = false);
+        _showError('Terjadi kesalahan. Silakan coba lagi.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isGoogleSigningIn = false);
+      }
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
+  }
+
+  String _getGoogleSignInErrorMessage(dynamic e) {
+    final message = e.toString().toLowerCase();
+    if (message.contains('sign_in_failed') ||
+        message.contains('sign_in_canceled')) {
+      return 'Login Google dibatalkan.';
+    }
+    if (message.contains('network_error')) {
+      return 'Tidak dapat terhubung ke Google. Periksa koneksi internet Anda.';
+    }
+    return 'Login Google gagal. Silakan coba lagi.';
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final screenSizeType = getScreenSizeType(MediaQuery.widthOf(context));
     final isAboveMedium = screenSizeType.index > ScreenSizeType.medium.index;
+
+    // Listen to SSO form errors
+    ref.listen<LoginSsoFormState>(loginSsoFormProvider, (previous, next) {
+      if (next.error != null && previous?.error != next.error) {
+        _showError(next.error!);
+        ref.read(loginSsoFormProvider.notifier).clearError();
+      }
+    });
+
+    // Listen to auth session changes (successful login)
+    ref.listen<AuthSessionState>(authSessionProvider, (previous, next) {
+      if (next.isAuthenticated && previous?.isAuthenticated != true) {
+        // User just logged in, redirect to dashboard
+        context.pushReplacement('/dashboard');
+      }
+    });
+
+    final loginFormState = ref.watch(loginFormProvider);
+    final loginSsoState = ref.watch(loginSsoFormProvider);
+    final isLoading = loginSsoState.isGoogleSigningIn || _isGoogleSigningIn;
 
     return Scaffold(
       appBar: AppBar(
@@ -26,7 +160,7 @@ class LoginPage extends StatelessWidget {
       ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -53,7 +187,7 @@ class LoginPage extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      LoginForm(),
+                      LoginForm(externalLoading: isLoading),
 
                       const SizedBox(height: 20),
 
@@ -61,21 +195,31 @@ class LoginPage extends StatelessWidget {
                         width: double.infinity,
                         height: 45,
                         child: OutlinedButton.icon(
-                          onPressed: () {},
+                          onPressed: isLoading || loginFormState.isLoading ? null : _handleGoogleSignIn,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: theme.colorScheme.onSurface,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.all(
+                              borderRadius: const BorderRadius.all(
                                 Radius.circular(12),
                               ),
                             ),
-                            side: BorderSide(width: 1.5),
+                            side: const BorderSide(width: 1.5),
                           ),
-                          label: Text('Masuk dengan Google'),
-                          icon: SvgPicture.asset(
-                            'assets/icons/google-icon.svg',
-                            height: 16,
-                          ),
+                          label: isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Masuk dengan Google'),
+                          icon: isLoading
+                              ? const SizedBox.shrink()
+                              : SvgPicture.asset(
+                                  'assets/icons/google-icon.svg',
+                                  height: 16,
+                                ),
                         ),
                       ),
 
@@ -90,16 +234,22 @@ class LoginPage extends StatelessWidget {
                               style: theme.textTheme.bodyMedium,
                             ),
                             InkWell(
-                              onTap: () {
-                                context.push('/register');
-                              },
+                              onTap: isLoading || loginFormState.isLoading
+                                  ? null
+                                  : () {
+                                      context.push('/register');
+                                    },
                               child: Text(
                                 'Daftar di sini',
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
+                                  color: isLoading || loginFormState.isLoading
+                                      ? AppColors.textGray
+                                      : AppColors.primary,
                                   decoration: TextDecoration.underline,
-                                  decorationColor: AppColors.primary,
+                                  decorationColor: isLoading || loginFormState.isLoading
+                                      ? AppColors.textGray
+                                      : AppColors.primary,
                                 ),
                               ),
                             ),

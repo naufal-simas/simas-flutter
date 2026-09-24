@@ -9,7 +9,12 @@ import 'package:simas_mobile/features/auth/presentation/providers/login_form_pro
 import 'package:simas_mobile/features/auth/presentation/widgets/field_label.dart';
 
 class LoginForm extends ConsumerStatefulWidget {
-  const LoginForm({super.key});
+  const LoginForm({
+    super.key,
+    this.externalLoading = false,
+  });
+
+  final bool externalLoading;
 
   @override
   ConsumerState<LoginForm> createState() => _LoginFormState();
@@ -49,6 +54,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final loginFormState = ref.watch(loginFormProvider);
+    final isFormDisabled = loginFormState.isLoading || widget.externalLoading;
 
     // Listen for successful login and navigate
     ref.listen<AuthSessionState>(authSessionProvider, (previous, next) {
@@ -97,7 +103,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             controller: _identifierController,
             keyboardType: TextInputType.emailAddress,
             autovalidateMode: AutovalidateMode.onUserInteraction,
-            enabled: !loginFormState.isLoading,
+            enabled: !isFormDisabled,
             decoration: const InputDecoration(
               hintText: '081234567890 atau email@domain.com',
             ),
@@ -136,7 +142,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             controller: _passwordController,
             obscureText: _obscurePassword,
             autovalidateMode: AutovalidateMode.onUserInteraction,
-            enabled: !loginFormState.isLoading,
+            enabled: !isFormDisabled,
             decoration: InputDecoration(
               hintText: 'Masukan kata sandi',
               suffixIcon: IconButton(
@@ -163,7 +169,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
           Align(
             alignment: Alignment.centerRight,
             child: InkWell(
-              onTap: loginFormState.isLoading ? null : () {},
+              onTap: isFormDisabled ? null : () {},
               child: Text(
                 'Lupa kata sandi?',
                 style: theme.textTheme.labelMedium?.copyWith(
@@ -182,7 +188,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             width: double.infinity,
             height: 45,
             child: ElevatedButton(
-              onPressed: loginFormState.isLoading ? null : _onSubmit,
+              onPressed: isFormDisabled ? null : _onSubmit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
