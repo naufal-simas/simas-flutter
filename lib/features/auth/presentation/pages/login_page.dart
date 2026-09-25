@@ -36,7 +36,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       // Initialize Google Sign-In (must be called once)
       await googleSignIn.initialize(
         serverClientId: AppConfig.googleServerClientId,
-        clientId: AppConfig.googleClientId,
       );
 
       // Trigger Google Sign-In flow
