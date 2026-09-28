@@ -80,7 +80,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         case LoginWithGoogleSuccess():
           // Login berhasil - redirect ke dashboard
           // AuthSessionProvider sudah di-update di LoginSsoFormNotifier
-          context.go('/dashboard');
+          break;
         case LoginWithGoogleFailure():
           // Error sudah di-set di state dan akan ditampilkan via listener
           // Tidak perlu redirect
@@ -141,7 +141,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     ref.listen<AuthSessionState>(authSessionProvider, (previous, next) {
       if (next.isAuthenticated && previous?.isAuthenticated != true) {
         // User just logged in, redirect to dashboard
-        context.pushReplacement('/dashboard');
+        context.go('/dashboard');
       }
     });
 

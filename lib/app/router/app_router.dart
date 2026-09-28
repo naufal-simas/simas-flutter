@@ -16,6 +16,20 @@ import 'package:simas_mobile/features/kyc/presentation/pages/waiting_kyc_verific
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
+final _authPages = [
+  '/onboarding',
+  '/login',
+  '/register',
+  '/register-sso',
+  '/tos',
+  '/otp-register-email',
+];
+
+const _kycPages = [
+  '/onboarding-kyc',
+  '/wait-kyc-verification',
+];
+
 /// Notifier untuk refresh router saat auth state berubah
 class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
@@ -56,25 +70,44 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // 2. Setelah terinisialisasi, jika posisi masih di /splash, redirect ke tujuan
       if (location == '/splash') {
-        return isLoggedIn ? '/dashboard' : '/onboarding';
+        if (isLoggedIn) {
+          final onboardingStatus = authState.user?.onboardingStatus;
+          if (onboardingStatus == 'need_kyc') {
+            return '/onboarding-kyc';
+          } else if (onboardingStatus == 'pending_verification') {
+            return '/wait-kyc-verification';
+          }
+          return '/dashboard';
+        }
+        return '/onboarding';
       }
 
-      const authPages = [
-        '/onboarding',
-        '/login',
-        '/register',
-        '/register-sso',
-        '/tos',
-        '/otp-register-email',
-      ];
+      // 3. Jika user logged in, cek status KYC untuk redirect
+      if (isLoggedIn) {
+        final onboardingStatus = authState.user?.onboardingStatus;
 
-      // 3. Jika sudah login tapi mengakses auth pages, redirect ke dashboard
-      if (isLoggedIn && authPages.contains(location)) {
+        // Jika perlu redirect KYC dan bukan di halaman KYC, redirect
+        if (onboardingStatus != null && !_kycPages.contains(location)) {
+          if (onboardingStatus == 'need_kyc') {
+            return '/onboarding-kyc';
+          } else if (onboardingStatus == 'pending_verification') {
+            return '/wait-kyc-verification';
+          }
+        }
+
+        // Jika onboarding sudah completed dan di halaman KYC, redirect ke dashboard
+        if (onboardingStatus == null && _kycPages.contains(location)) {
+          return '/dashboard';
+        }
+      }
+
+      // 4. Jika sudah login tapi mengakses auth pages, redirect ke dashboard
+      if (isLoggedIn && _authPages.contains(location)) {
         return '/dashboard';
       }
 
-      // 4. Jika belum login dan mengakses protected pages, redirect ke onboarding
-      if (!isLoggedIn && !authPages.contains(location)) {
+      // 5. Jika belum login dan mengakses protected pages, redirect ke onboarding
+      if (!isLoggedIn && !_authPages.contains(location)) {
         return '/onboarding';
       }
 

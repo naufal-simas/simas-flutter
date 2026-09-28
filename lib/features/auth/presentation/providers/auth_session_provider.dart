@@ -168,6 +168,17 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
     );
   }
 
+  /// Set tokens dan user secara bersamaan dalam satu state update
+  /// Ini mencegah multiple rebuilds di router yang menyebabkan redirect flash
+  void setSessionWithUser({required AuthTokenEntity tokens, required UserEntity user}) {
+    state = AuthSessionState(
+      tokens: tokens,
+      user: user,
+      isLoading: false,
+      isInitialized: true,
+    );
+  }
+
   /// Set tokens setelah login berhasil (tanpa user dari login endpoint)
   void setTokens(AuthTokenEntity tokens) {
     state = state.copyWith(tokens: tokens, isLoading: false, isInitialized: true);

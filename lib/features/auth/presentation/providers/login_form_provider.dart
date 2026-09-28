@@ -83,19 +83,23 @@ class LoginFormNotifier extends Notifier<LoginFormState> {
       (session) async {
         // Handle success - update session state dengan tokens
         // User belum ada dari login endpoint, akan diambil dari endpoint terpisah
-        ref.read(authSessionProvider.notifier).setTokens(session.tokens);
+        final tokens = session.tokens;
 
         // Langsung fetch user data setelah login berhasil
         // Jika gagal fetch user, login tetap berhasil (tokens sudah tersimpan)
-        // User akan diambil dari cache atau di-fetch saat app restart
         final userResult = await _getCurrentUserUsecase();
+
         userResult.fold(
           (_) {
-            // Gagal fetch user - biarkan, tokens sudah tersimpan
-            // User akan di-fetch lagi saat app restart
+            // Gagal fetch user - set tokens saja, user bisa null
+            ref.read(authSessionProvider.notifier).setTokens(tokens);
           },
           (user) {
-            ref.read(authSessionProvider.notifier).setUser(user);
+            // Set tokens dan user bersamaan untuk hindari multiple rebuild
+            ref.read(authSessionProvider.notifier).setSessionWithUser(
+              tokens: tokens,
+              user: user,
+            );
           },
         );
 

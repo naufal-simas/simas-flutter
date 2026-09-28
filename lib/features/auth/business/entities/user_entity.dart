@@ -17,8 +17,6 @@ class UserEntity extends Equatable {
   final DateTime? lastLoginAt;
   final DateTime createdAt;
   final DateTime updatedAt;
-
-  // Google SSO specific fields (nullable for non-Google users)
   final String? googleId;
   final String? avatarUrl;
 
@@ -40,12 +38,6 @@ class UserEntity extends Equatable {
     this.googleId,
     this.avatarUrl,
   });
-
-  /// Check if onboarding is completed
-  bool get isOnboardingCompleted => onboardingStatus == 'completed';
-
-  /// Check if email is verified
-  bool get isEmailVerified => emailVerified;
 
   @override
   List<Object?> get props => [

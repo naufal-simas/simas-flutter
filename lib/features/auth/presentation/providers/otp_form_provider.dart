@@ -159,19 +159,22 @@ class OtpFormNotifier extends Notifier<OtpFormState> {
       },
       (session) async {
         // Handle success - update session state dengan tokens
-        ref.read(authSessionProvider.notifier).setTokens(session.tokens);
+        final tokens = session.tokens;
 
         // Langsung fetch user data setelah verifikasi OTP berhasil
-        // Jika gagal fetch user, verifikasi tetap berhasil (tokens sudah tersimpan)
-        // User akan diambil dari cache atau di-fetch saat app restart
         final userResult = await _getCurrentUserUsecase();
+
         userResult.fold(
           (_) {
-            // Gagal fetch user - biarkan, tokens sudah tersimpan
-            // User akan di-fetch lagi saat app restart
+            // Gagal fetch user - set tokens saja
+            ref.read(authSessionProvider.notifier).setTokens(tokens);
           },
           (user) {
-            ref.read(authSessionProvider.notifier).setUser(user);
+            // Set tokens dan user bersamaan untuk hindari multiple rebuild
+            ref.read(authSessionProvider.notifier).setSessionWithUser(
+              tokens: tokens,
+              user: user,
+            );
           },
         );
 
