@@ -23,9 +23,9 @@ import 'package:simas_mobile/features/auth/data/datasources/auth_remote_datasour
 /// │                                   │ - Gagal cache = gagal login │
 /// │                                   │ - Pastikan offline mode work │
 /// ├───────────────────────────────────┼─────────────────────────────┤
-/// │ Get Current User                  │ NON-BLOCKING                 │
-/// │                                   │ - Gagal cache = ignore      │
-/// │                                   │ - User sudah logged in       │
+/// │ Get Current User                  │ MANDATORY (blocking)        │
+/// │                                   │ - Gagal cache = gagal sync  │
+/// │                                   │ - User perlu data valid     │
 /// ├───────────────────────────────────┼─────────────────────────────┤
 /// │ Get from Storage (Offline Mode)   │ MANDATORY (blocking)        │
 /// │                                   │ - Gagal baca = gagal akses  │
@@ -78,16 +78,20 @@ class AuthRepositoryImpl implements AuthRepository {
       // 1. PRIMARY: Get from remote
       final user = await remoteDataSource.getCurrentUser();
 
-      // 2. NON-BLOCKING CACHE: Update local cache
-      // Jika gagal cache, ignore (user sudah logged in dari login)
-      // Ini hanya untuk sync data terbaru, bukan untuk auth validity
-      _tryCache(() => localDataSource.saveUser(user));
+      // 2. MANDATORY CACHE: Update local cache
+      // Jika gagal cache, SYNC GAGAL (data user tidak valid)
+      // Ini penting agar data user selalu sinkron dan valid
+      await localDataSource.saveUser(user);
 
       return Right(user);
     } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message, statusCode: e.statusCode));
     } on DioException catch (e) {
       return Left(failureFromDioException(e));
+    } on CacheException catch (_) {
+      return const Left(CacheFailure(
+        message: 'Gagal menyimpan data user. Silakan coba lagi.',
+      ));
     } catch (e) {
       return Left(ServerFailure(message: 'Unexpected error: $e'));
     }
@@ -298,17 +302,6 @@ class AuthRepositoryImpl implements AuthRepository {
       ));
     } catch (e) {
       return Left(ServerFailure(message: 'Unexpected error: $e'));
-    }
-  }
-
-  /// Try to cache data, ignore failures
-  /// Used for NON-CRITICAL operations (like sync user data)
-  Future<void> _tryCache(Future<void> Function() cacheOperation) async {
-    try {
-      await cacheOperation();
-    } catch (_) {
-      // Ignore - user sudah logged in dari login
-      // Ini hanya untuk sync data terbaru
     }
   }
 }
