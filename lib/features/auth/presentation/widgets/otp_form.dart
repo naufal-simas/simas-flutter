@@ -2,7 +2,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:pinput/pinput.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/utils/common_input_formatter.dart';
@@ -72,12 +71,8 @@ class _OtpFormState extends ConsumerState<OtpForm> {
       return;
     }
 
-    final success = await ref.read(otpFormProvider.notifier).verifyOtp(otpCode);
-
-    if (success && mounted) {
-      // Navigate to dashboard after successful verification
-      context.go('/dashboard');
-    }
+    // Panggil verifyOtp - redirect akan ditangani oleh RouterNotifier saat authSessionProvider berubah
+    await ref.read(otpFormProvider.notifier).verifyOtp(otpCode);
   }
 
   @override

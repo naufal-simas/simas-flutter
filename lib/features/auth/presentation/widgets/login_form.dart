@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
-import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/utils/phone_number_utils.dart';
-import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/login_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/field_label.dart';
 
@@ -55,19 +53,6 @@ class _LoginFormState extends ConsumerState<LoginForm> {
     final theme = Theme.of(context);
     final loginFormState = ref.watch(loginFormProvider);
     final isFormDisabled = loginFormState.isLoading || widget.externalLoading;
-
-    // Listen for successful login and navigate
-    ref.listen<AuthSessionState>(authSessionProvider, (previous, next) {
-      if (next.isAuthenticated && previous?.isAuthenticated != true) {
-        // Clear form fields
-        _identifierController.clear();
-        _passwordController.clear();
-        // Reset form state
-        ref.read(loginFormProvider.notifier).reset();
-        // Navigate to dashboard
-        context.go('/dashboard');
-      }
-    });
 
     // Show error snackbar
     ref.listen<LoginFormState>(loginFormProvider, (previous, next) {

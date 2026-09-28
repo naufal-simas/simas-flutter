@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
 import 'package:simas_mobile/core/widgets/app_logo.dart';
-import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/login_sso_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/register_sso_form.dart';
 
@@ -38,14 +36,6 @@ class RegisterSsoPage extends ConsumerWidget {
           ),
         );
         ref.read(loginSsoFormProvider.notifier).clearError();
-      }
-    });
-
-    // Listen to auth session changes (successful registration)
-    ref.listen<AuthSessionState>(authSessionProvider, (previous, next) {
-      if (next.isAuthenticated && previous?.isAuthenticated != true) {
-        // Registration successful - redirect to dashboard
-        context.pushReplacement('/dashboard');
       }
     });
 

@@ -8,7 +8,6 @@ import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
 import 'package:simas_mobile/core/widgets/app_logo.dart';
-import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/login_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/login_sso_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/login_form.dart';
@@ -134,14 +133,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (next.error != null && previous?.error != next.error) {
         _showError(next.error!);
         ref.read(loginSsoFormProvider.notifier).clearError();
-      }
-    });
-
-    // Listen to auth session changes (successful login)
-    ref.listen<AuthSessionState>(authSessionProvider, (previous, next) {
-      if (next.isAuthenticated && previous?.isAuthenticated != true) {
-        // User just logged in, redirect to dashboard
-        context.go('/dashboard');
       }
     });
 
