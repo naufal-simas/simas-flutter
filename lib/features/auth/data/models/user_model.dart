@@ -18,6 +18,8 @@ class UserModel extends UserEntity {
     super.lastLoginAt,
     required super.createdAt,
     required super.updatedAt,
+    super.googleId,
+    super.avatarUrl,
   });
 
   /// Parse dari API response (response sudah dalam bentuk user object)
@@ -41,6 +43,8 @@ class UserModel extends UserEntity {
           : null,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      googleId: json['google_id'] as String?,
+      avatarUrl: json['avatar_url'] as String?,
     );
   }
 
@@ -60,6 +64,8 @@ class UserModel extends UserEntity {
       'last_login_at': lastLoginAt?.toIso8601String(),
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
+      'google_id': googleId,
+      'avatar_url': avatarUrl,
     };
   }
 
@@ -80,6 +86,8 @@ class UserModel extends UserEntity {
       lastLoginAt: entity.lastLoginAt,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
+      googleId: entity.googleId,
+      avatarUrl: entity.avatarUrl,
     );
   }
 }
