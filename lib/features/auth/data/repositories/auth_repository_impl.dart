@@ -304,4 +304,42 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(ServerFailure(message: 'Unexpected error: $e'));
     }
   }
+
+  @override
+  Future<Either<Failure, void>> logout() async {
+    try {
+      // 1. Call API untuk invalidate token di server
+      // Ini akan membuat access token dan refresh token jadi invalid
+      await remoteDataSource.logout();
+
+      // 2. Clear local storage
+      await localDataSource.clearAuth();
+
+      return const Right(null);
+    } on ServerException {
+      // API error (bukan 401), tetap clear local storage
+      // karena logout lokal tetap harus dilakukan
+      try {
+        await localDataSource.clearAuth();
+      } on CacheException catch (e) {
+        return Left(CacheFailure(message: e.message));
+      }
+
+      return const Right(null);
+    } on DioException {
+      // Network error, tetap clear local storage
+      try {
+        await localDataSource.clearAuth();
+      } on CacheException catch (e) {
+        return Left(CacheFailure(message: e.message));
+      }
+
+      return const Right(null);
+    } on CacheException catch (e) {
+      // Cache error tetap throw seperti clearAuth
+      return Left(CacheFailure(message: e.message));
+    } catch (e) {
+      return Left(ServerFailure(message: 'Unexpected error: $e'));
+    }
+  }
 }

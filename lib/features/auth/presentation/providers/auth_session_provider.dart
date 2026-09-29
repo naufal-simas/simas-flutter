@@ -77,10 +77,7 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
     final hasTokenResult = await _authRepository.hasValidToken();
 
     // If can't read storage, try to continue anyway
-    final hasToken = hasTokenResult.fold(
-      (_) => false,
-      (hasToken) => hasToken,
-    );
+    final hasToken = hasTokenResult.fold((_) => false, (hasToken) => hasToken);
 
     if (!hasToken) {
       // Tidak ada token, user belum login
@@ -99,10 +96,7 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
     );
 
     final cachedUserResult = await _authRepository.getUserFromStorage();
-    final cachedUser = cachedUserResult.fold(
-      (_) => null,
-      (user) => user,
-    );
+    final cachedUser = cachedUserResult.fold((_) => null, (user) => user);
 
     if (cachedTokens != null && ref.mounted) {
       state = AuthSessionState(
@@ -170,7 +164,10 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
 
   /// Set tokens dan user secara bersamaan dalam satu state update
   /// Ini mencegah multiple rebuilds di router yang menyebabkan redirect flash
-  void setSessionWithUser({required AuthTokenEntity tokens, required UserEntity user}) {
+  void setSessionWithUser({
+    required AuthTokenEntity tokens,
+    required UserEntity user,
+  }) {
     state = AuthSessionState(
       tokens: tokens,
       user: user,
@@ -181,7 +178,11 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
 
   /// Set tokens setelah login berhasil (tanpa user dari login endpoint)
   void setTokens(AuthTokenEntity tokens) {
-    state = state.copyWith(tokens: tokens, isLoading: false, isInitialized: true);
+    state = state.copyWith(
+      tokens: tokens,
+      isLoading: false,
+      isInitialized: true,
+    );
   }
 
   /// Set user setelah user data berhasil diambil
@@ -191,8 +192,14 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
 
   /// Logout - hapus semua auth data dan reset state
   Future<void> logout() async {
-    // Clear auth data (failure tidak perlu dihandle - logout tetap lanjut)
-    await _authRepository.clearAuth();
+    state = state.copyWith(isLoading: true);
+
+    // Call repository logout:
+    // 1. Call API untuk invalidate tokens di server
+    // 2. Clear local storage
+    await _authRepository.logout();
+
+    // Reset state - tokens jadi null, isAuthenticated = false
     state = const AuthSessionState(isInitialized: true);
   }
 }
@@ -200,5 +207,5 @@ class AuthSessionNotifier extends Notifier<AuthSessionState> {
 /// Provider untuk AuthSessionNotifier - Global session state
 final authSessionProvider =
     NotifierProvider<AuthSessionNotifier, AuthSessionState>(
-  AuthSessionNotifier.new,
-);
+      AuthSessionNotifier.new,
+    );

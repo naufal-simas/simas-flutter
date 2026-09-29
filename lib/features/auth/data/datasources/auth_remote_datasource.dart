@@ -53,6 +53,11 @@ abstract class AuthRemoteDataSource {
   /// Request kirim ulang OTP
   /// Returns ResendOtpResponseModel dengan message dan expiresIn
   Future<ResendOtpResponseModel> resendOtp({required String email});
+
+  /// Logout - invalidate tokens di server
+  /// Returns void (response body tidak perlu diproses)
+  /// 200 OK atau 401 (token_revoked) keduanya dianggap success
+  Future<void> logout();
 }
 
 /// Implementasi AuthRemoteDataSource menggunakan Dio
@@ -60,11 +65,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final Dio _authenticatedDio;
   final Dio _unauthenticatedDio;
 
-  AuthRemoteDataSourceImpl({
-    Dio? authenticatedDio,
-    Dio? unauthenticatedDio,
-  })  : _authenticatedDio = authenticatedDio ?? AuthenticatedClient.instance,
-        _unauthenticatedDio = unauthenticatedDio ?? UnauthenticatedClient.instance;
+  AuthRemoteDataSourceImpl({Dio? authenticatedDio, Dio? unauthenticatedDio})
+    : _authenticatedDio = authenticatedDio ?? AuthenticatedClient.instance,
+      _unauthenticatedDio =
+          unauthenticatedDio ?? UnauthenticatedClient.instance;
 
   @override
   Future<AuthTokenModel> login({
@@ -74,10 +78,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       final response = await _unauthenticatedDio.post(
         '/api/v1/auth/mobile/login',
-        data: {
-          'identifier': identifier,
-          'password': password,
-        },
+        data: {'identifier': identifier, 'password': password},
       );
 
       final data = response.data as Map<String, dynamic>;
@@ -87,7 +88,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+      throw ServerException(
+        'Terjadi kesalahan yang tidak expected. Silakan coba lagi.',
+      );
     }
   }
 
@@ -101,7 +104,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+      throw ServerException(
+        'Terjadi kesalahan yang tidak expected. Silakan coba lagi.',
+      );
     }
   }
 
@@ -112,9 +117,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       final response = await _unauthenticatedDio.post(
         '/api/v1/auth/mobile/oauth',
-        data: {
-          'google_token': googleToken,
-        },
+        data: {'google_token': googleToken},
       );
 
       final data = response.data as Map<String, dynamic>;
@@ -141,7 +144,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw _handleDioException(e);
     } catch (e) {
       if (e is ServerException) rethrow;
-      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+      throw ServerException(
+        'Terjadi kesalahan yang tidak expected. Silakan coba lagi.',
+      );
     }
   }
 
@@ -166,7 +171,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+      throw ServerException(
+        'Terjadi kesalahan yang tidak expected. Silakan coba lagi.',
+      );
     }
   }
 
@@ -197,7 +204,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+      throw ServerException(
+        'Terjadi kesalahan yang tidak expected. Silakan coba lagi.',
+      );
     }
   }
 
@@ -209,10 +218,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       final response = await _unauthenticatedDio.post(
         '/api/v1/auth/mobile/verify-otp',
-        data: {
-          'email': email,
-          'otp_code': otpCode,
-        },
+        data: {'email': email, 'otp_code': otpCode},
       );
 
       final data = response.data as Map<String, dynamic>;
@@ -220,7 +226,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+      throw ServerException(
+        'Terjadi kesalahan yang tidak expected. Silakan coba lagi.',
+      );
     }
   }
 
@@ -229,9 +237,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     try {
       final response = await _unauthenticatedDio.post(
         '/api/v1/auth/mobile/resend-otp',
-        data: {
-          'email': email,
-        },
+        data: {'email': email},
       );
 
       final data = response.data as Map<String, dynamic>;
@@ -239,7 +245,42 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw ServerException('Terjadi kesalahan yang tidak expected. Silakan coba lagi.');
+      throw ServerException(
+        'Terjadi kesalahan yang tidak expected. Silakan coba lagi.',
+      );
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    try {
+      // POST tanpa body ke /api/v1/auth/logout
+      // AuthenticatedClient akan mengirim request dengan access token
+      await _authenticatedDio.post(
+        '/api/v1/auth/logout',
+        options: Options(
+          connectTimeout: const Duration(seconds: 1),
+          receiveTimeout: const Duration(seconds: 1),
+        ),
+      );
+
+      // 200 OK - logout berhasil
+    } on DioException catch (e) {
+      // Handle 401 (token_revoked) - token sudah invalid, dianggap success
+      if (e.response?.statusCode == 401) {
+        final responseData = e.response?.data;
+        if (responseData is Map<String, dynamic> &&
+            responseData['error'] == 'token_revoked') {
+          // Token sudah di-revoke, logout tetap dianggap success
+          return;
+        }
+      }
+      // Error lain tetap throw untuk ditangani di repository
+      throw _handleDioException(e);
+    } catch (e) {
+      throw ServerException(
+        'Terjadi kesalahan yang tidak expected. Silakan coba lagi.',
+      );
     }
   }
 
@@ -250,7 +291,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     String errorMessage;
     if (e.response?.data is Map<String, dynamic>) {
       final responseData = e.response!.data as Map<String, dynamic>;
-      errorMessage = responseData['message'] as String? ?? _getDefaultMessage(statusCode);
+      errorMessage =
+          responseData['message'] as String? ?? _getDefaultMessage(statusCode);
     } else {
       errorMessage = _getDefaultMessage(statusCode);
     }

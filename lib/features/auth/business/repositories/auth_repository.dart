@@ -100,4 +100,8 @@ abstract class AuthRepository {
     required String noWhatsapp,
     required String namaLengkap,
   });
+
+  /// Logout - call API untuk invalidate tokens, lalu clear local storage
+  /// Returns Either dengan void (success) atau Failure
+  Future<Either<Failure, void>> logout();
 }
