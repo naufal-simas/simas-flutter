@@ -506,6 +506,7 @@ Package yang saat ini tersedia:
 - `shared_preferences` | `form_builder_validators` | `internet_connection_checker_plus`
 - `flutter_svg` | `carousel_slider` | `cupertino_icons`
 - `fpdart` | `equatable` | `pinput` | `google_sign_in`
+- `camerawesome` | `image` | `path_provider`
 
 ### google_sign_in v7.2.0 Usage Guide
 
@@ -536,6 +537,510 @@ final String? idToken = account.authentication.idToken;
 - `authenticate()` - Method untuk trigger sign-in flow (bukan `signIn()`)
 - `account.authentication` - Getter, bukan method (tanpa `()`)
 - `GoogleSignInAuthentication` hanya memiliki `idToken`, TIDAK ada `accessToken`
+
+### camerawesome v2.5.0 Usage Guide
+
+Plugin camera Flutter dengan UI bawaan yang mendukung capture foto, streaming, perekaman video, switch sensor, autofocus, flash, filters, dan image analysis.
+
+#### Setup dan Permissions
+
+**Android** - `android/app/build.gradle`:
+```groovy
+android {
+    defaultConfig {
+        minSdkVersion 21
+    }
+}
+```
+
+**Android** - `android/app/src/main/AndroidManifest.xml`:
+```xml
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-feature android:name="android.hardware.camera" android:required="true" />
+<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+```
+
+**iOS** - `ios/Runner/Info.plist`:
+```xml
+<key>NSCameraUsageDescription</key>
+<string>Camera permission is required for KYC document capture</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>Microphone permission is required for video recording</string>
+```
+
+#### Built-in UI (CameraAwesomeBuilder.awesome)
+
+UI bawaan yang siap pakai:
+
+```dart
+import 'package:camerawesome/camerawesome_plugin.dart';
+
+CameraAwesomeBuilder.awesome(
+  saveConfig: SaveConfig.photo(
+    pathBuilder: (sensors) async {
+      final dir = await getTemporaryDirectory();
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      return SingleCaptureRequest(
+        '${dir.path}/photo_$timestamp.jpg',
+        sensors.first,
+      );
+    },
+  ),
+  sensorConfig: SensorConfig.single(
+    sensor: Sensor.position(SensorPosition.back),
+    flashMode: FlashMode.auto,
+    aspectRatio: CameraAspectRatios.ratio_4_3,
+  ),
+  onMediaCaptureEvent: (event) {
+    if (event.status == MediaCaptureStatus.success && event.isPicture) {
+      event.captureRequest.when(
+        single: (single) {
+          debugPrint('Photo saved: ${single.file?.path}');
+        },
+        multiple: (multiple) { /* handle multiple */ },
+      );
+    }
+  },
+)
+```
+
+#### Custom UI (CameraAwesomeBuilder.custom)
+
+Kontrol penuh UI dengan builder kustom:
+
+```dart
+CameraAwesomeBuilder.custom(
+  saveConfig: SaveConfig.photo(
+    pathBuilder: (sensors) async {
+      final dir = await getTemporaryDirectory();
+      return SingleCaptureRequest(
+        '${dir.path}/photo_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        sensors.first,
+      );
+    },
+  ),
+  sensorConfig: SensorConfig.single(
+    sensor: Sensor.position(SensorPosition.back),
+    flashMode: FlashMode.auto,
+  ),
+  builder: (cameraState, previewSize, previewRect) {
+    return cameraState.when(
+      onPreparingCamera: (state) =>
+          const Center(child: CircularProgressIndicator()),
+      onPhotoMode: (state) => CustomPhotoUI(state),
+      onVideoMode: (state) => CustomVideoUI(state),
+      onVideoRecordingMode: (state) => CustomRecordingUI(state),
+    );
+  },
+)
+```
+
+#### Six Camera States
+
+| State | Description |
+|-------|-------------|
+| `PreparingCameraState` | Camera initializing |
+| `PhotoCameraState` | Ready for photos |
+| `VideoCameraState` | Ready for video |
+| `VideoRecordingCameraState` | Actively recording |
+| `PreviewCameraState` | Preview-only mode |
+| `AnalysisCameraState` | Analysis-only mode |
+
+#### Complete KYC KTP Scanner Example
+
+```dart
+import 'package:camerawesome/camerawesome_plugin.dart';
+import 'dart:io';
+
+class ScanKtpPage extends StatefulWidget {
+  const ScanKtpPage({super.key});
+
+  @override
+  State<ScanKtpPage> createState() => _ScanKtpPageState();
+}
+
+class _ScanKtpPageState extends State<ScanKtpPage> {
+  String? _frontImagePath;
+  String? _backImagePath;
+  int _captureStep = 0; // 0: front, 1: back, 2: done
+
+  @override
+  Widget build(BuildContext context) {
+    if (_captureStep == 2) {
+      return _buildPreviewPage();
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: CameraAwesomeBuilder.custom(
+        saveConfig: SaveConfig.photo(
+          pathBuilder: (sensors) async {
+            final dir = await getTemporaryDirectory();
+            final timestamp = DateTime.now().millisecondsSinceEpoch;
+            return SingleCaptureRequest(
+              '${dir.path}/ktp_${_captureStep}_$timestamp.jpg',
+              sensors.first,
+            );
+          },
+        ),
+        sensorConfig: SensorConfig.single(
+          sensor: Sensor.position(SensorPosition.back),
+          flashMode: FlashMode.off,
+        ),
+        builder: (cameraState, previewSize, previewRect) {
+          return cameraState.when(
+            onPreparingCamera: (state) =>
+                const Center(child: CircularProgressIndicator()),
+            onPhotoMode: (state) => _buildCameraUI(state),
+            onVideoMode: (state) => _buildCameraUI(state),
+            onVideoRecordingMode: (state) => _buildCameraUI(state),
+          );
+        },
+        onMediaCaptureEvent: (event) {
+          if (event.status == MediaCaptureStatus.success && event.isPicture) {
+            event.captureRequest.when(
+              single: (single) {
+                setState(() {
+                  if (_captureStep == 0) {
+                    _frontImagePath = single.file?.path;
+                    _captureStep = 1;
+                  } else {
+                    _backImagePath = single.file?.path;
+                    _captureStep = 2;
+                  }
+                });
+              },
+              multiple: (multiple) {},
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildCameraUI(PhotoCameraState state) {
+    return Stack(
+      children: [
+        // Camera preview
+        Positioned.fill(child: state.cameraPreview),
+        // KTP overlay guide
+        Positioned.fill(child: CustomPaint(painter: KtpOverlayPainter())),
+        // Controls
+        Positioned(
+          bottom: 60,
+          left: 0,
+          right: 0,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _captureStep == 0
+                    ? 'Pindai sisi DEPAN KTP'
+                    : 'Pindai sisi BELAKANG KTP',
+                style: TextStyle(color: Colors.white, fontSize: 16),
+              ),
+              SizedBox(height: 20),
+              GestureDetector(
+                onTap: () => state.takePhoto(),
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 4),
+                  ),
+                  child: Container(
+                    margin: EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPreviewPage() {
+    return Scaffold(
+      appBar: AppBar(title: Text('Preview KTP')),
+      body: Column(
+        children: [
+          if (_frontImagePath != null) Image.file(File(_frontImagePath!)),
+          if (_backImagePath != null) Image.file(File(_backImagePath!)),
+          ElevatedButton(
+            onPressed: () => _uploadImages(),
+            child: Text('Upload'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _uploadImages() async {
+    // Implement upload logic
+  }
+}
+
+class KtpOverlayPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+
+    final rectWidth = size.width * 0.9;
+    final rectHeight = rectWidth * 0.63;
+    final left = (size.width - rectWidth) / 2;
+    final top = (size.height - rectHeight) / 2;
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, top, rectWidth, rectHeight),
+        Radius.circular(12),
+      ),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+```
+
+#### Sensor Configuration
+
+```dart
+// Single sensor
+sensorConfig: SensorConfig.single(
+  sensor: Sensor.position(SensorPosition.back), // atau .front
+  flashMode: FlashMode.auto,
+  aspectRatio: CameraAspectRatios.ratio_4_3, // atau ratio_16_9
+)
+
+// Multiple sensors (multi-camera)
+sensorConfig: SensorConfig.multiple(
+  sensors: [
+    Sensor.position(SensorPosition.back),
+    Sensor.position(SensorPosition.front),
+  ],
+  flashMode: FlashMode.auto,
+  aspectRatio: CameraAspectRatios.ratio_16_9,
+)
+```
+
+#### SaveConfig Factories
+
+| Factory | Description |
+|---------|-------------|
+| `SaveConfig.photo()` | Photos only |
+| `SaveConfig.video()` | Videos only |
+| `SaveConfig.photoAndVideo()` | Both modes |
+
+```dart
+saveConfig: SaveConfig.photo(
+  exifPreferences: ExifPreferences(saveGpsLocation: true),
+  mirrorFrontCamera: true,
+)
+```
+
+#### Flash Modes
+
+```dart
+FlashMode.auto    // Otomatis
+FlashMode.always  // Selalu on
+FlashMode.off     // Selalu off
+```
+
+#### Sensor Control (via state)
+
+```dart
+// Flash
+sensorConfig.switchCameraFlash()
+sensorConfig.setFlashMode(FlashMode.auto)
+
+// Zoom (0.0 - 1.0)
+sensorConfig.setZoom(0.5)
+
+// Aspect ratio
+sensorConfig.setAspectRatio(CameraAspectRatios.ratio_16_9)
+
+// Switch camera
+state.switchCameraSensor(
+  aspectRatio: CameraAspectRatios.ratio_4_3,
+)
+```
+
+#### Video Recording
+
+```dart
+saveConfig: SaveConfig.photoAndVideo(
+  videoOptions: VideoOptions(
+    enableAudio: true,
+    ios: CupertinoVideoOptions(fps: 30),
+    android: AndroidVideoOptions(
+      bitrate: 6000000,
+      quality: VideoRecordingQuality.fhd,
+    ),
+  ),
+)
+
+// Start recording
+videoState.startRecording()
+
+// Stop recording
+videoRecordingState.stopRecording()
+
+// Pause/Resume
+videoRecordingState.pauseRecording()
+videoRecordingState.resumeRecording()
+```
+
+#### Image Analysis (for ML/OCR)
+
+```dart
+CameraAwesomeBuilder.custom(
+  imageAnalysisConfig: AnalysisConfig(
+    androidOptions: const AndroidAnalysisOptions.nv21(width: 1024),
+    autoStart: true,
+    maxFramesPerSecond: 20,
+  ),
+  onImageForAnalysis: (analysisImage) async {
+    // Process image for barcode/face detection
+    return AnalysisStatus.success;
+  },
+)
+```
+
+#### Filter (Live Preview)
+
+```dart
+CameraAwesomeBuilder.awesome(
+  filter: AwesomeFilter.NoFilter,
+  availableFilters: [
+    AwesomeFilter.NoFilter,
+    AwesomeFilter.AddictiveRed,
+    AwesomeFilter.AddictiveBlue,
+    AwesomeFilter.Clarendon,
+    // ... 30 total filters
+  ],
+)
+
+// Set filter programmatically
+state.setFilter(AwesomeFilter.Sierra)
+```
+
+**Available Filters:**
+- Basic: NoFilter
+- Addictive: AddictiveRed, AddictiveBlue
+- Popular: Amaro, Clarendon, Gingham, Hefe, Inkwell, Lo-Fi, Sierra, X-Pro II
+- Artistic: Aden, Brooklyn, Crema, Dogpatch, Hudson, Juno, Larks, Ludwig, Moon, Reyes, Stinson, Sutro, Walden, Willow
+- Modern: Ashby, Brannan, Ginza, Perpetua, Slumber
+
+#### Stream Properties (Reactive UI)
+
+Properties dengan `$` adalah streams:
+
+```dart
+StreamBuilder<SensorConfig>(
+  stream: state.sensorConfig$,
+  builder: (_, sensorSnapshot) {
+    return StreamBuilder<FlashMode>(
+      stream: sensorSnapshot.requireData.flashMode$,
+      builder: (context, flashSnapshot) {
+        return AwesomeFlashButton(
+          flashMode: flashSnapshot.requireData,
+          onTap: () => sensorSnapshot.requireData.switchCameraFlash(),
+        );
+      },
+    );
+  },
+)
+```
+
+#### Key Differences from camera package
+
+| camera | camerawesome |
+|--------|--------------|
+| `CameraController` | `CameraAwesomeBuilder` |
+| `ResolutionPreset` | `CameraAspectRatios` |
+| `takePicture()` | `takePhoto()` |
+| Manual lifecycle | Auto handles lifecycle |
+| Manual permissions | Built-in permission handling |
+| No built-in UI | Built-in customizable UI |
+
+**Catatan penting:**
+- Gunakan `state.takePhoto()` bukan `state.capturePhoto()` untuk v2.x
+- `CameraAwesomeBuilder.custom()` untuk custom UI
+- `CameraAwesomeBuilder.awesome()` untuk UI bawaan
+- Properties dengan `$` adalah streams (gunakan StreamBuilder)
+- Camera lifecycle otomatis ditangani camerawesome
+
+### image v4.10.1 Usage Guide
+
+Panduan penggunaan image untuk processing foto KYC:
+
+```dart
+import 'package:image/image.dart' as img;
+import 'dart:io';
+
+// 1. Baca image dari file path
+final File file = File(imagePath);
+final img.Image? image = img.decodeImage(file.readAsBytesSync());
+
+if (image != null) {
+  // 2. Resize jika perlu (untuk optimize storage)
+  final img.Image resized = img.copyResize(image, width: 800);
+
+  // 3. Compress sebagai JPEG
+  final List<int> jpgBytes = img.encodeJpg(resized, quality: 85);
+
+  // 4. Simpan kembali ke file
+  File(outputPath).writeAsBytesSync(jpgBytes);
+}
+```
+
+**Catatan penting:**
+- Gunakan `encodeJpg()` dengan `quality: 80-90` untuk balance kualitas dan ukuran
+- `copyResize()` berguna untuk membuat thumbnail atau optimize sebelum upload
+- Untuk rotate/flip (misal jika foto terbalik), gunakan `img.copyRotate()` atau `img.flipHorizontal()`
+
+### path_provider v2.1.6 Usage Guide
+
+Package untuk mengakses direktori device (temporary, documents, application support) untuk penyimpanan file.
+
+```dart
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
+
+// 1. Dapatkan direktori temporary (dihapus saat app restart)
+// Cocok untuk: foto sementara, cache
+final tempDir = await getTemporaryDirectory();
+
+// 2. Dapatkan direktori documents (persistent, user-accessible)
+// Cocok untuk: file yang perlu persist dan bisa di-export
+final docsDir = await getApplicationDocumentsDirectory();
+
+// 3. Dapatkan direktori app support (persistent, hidden dari user)
+// Cocok untuk: database, config files
+final supportDir = await getApplicationSupportDirectory();
+
+// Contoh: Simpan foto ke temporary dengan timestamp
+final timestamp = DateTime.now().millisecondsSinceEpoch;
+final filePath = '${tempDir.path}/photo_$timestamp.jpg';
+File(filePath).writeAsBytesSync(jpgBytes);
+```
+
+**Penggunaan umum:**
+- `getTemporaryDirectory()` - File sementara (cache foto KTP sebelum upload)
+- `getApplicationDocumentsDirectory()` - File persistent yang bisa di-export
+- `getApplicationSupportDirectory()` - File internal app (database, logs)
 
 Jika membutuhkan package tambahan:
 1. **Jangan langsung install** - ajukan permintaan dengan penjelasan lengkap
@@ -600,19 +1105,22 @@ When adding a new feature, follow this checklist:
 
 ## Dependencies
 
-| Package | Version |
-|---|---|
-| `flutter_riverpod` | 3.4.3 |
-| `go_router` | 18.0.1 |
-| `dio` | 5.11.1 |
-| `flutter_secure_storage` | 11.1.0 |
-| `shared_preferences` | 2.5.5 |
-| `form_builder_validators` | 11.3.0 |
-| `internet_connection_checker_plus` | 3.1.2 |
-| `flutter_svg` | 2.3.0 |
-| `carousel_slider` | 5.1.2 |
-| `cupertino_icons` | 1.0.8 |
-| `fpdart` | 1.2.0 |
-| `equatable` | 2.1.0 |
-| `pinput` | 6.0.2 |
-| `google_sign_in` | 7.2.0 |
+| Package | Version | Usage |
+|---|---|---|
+| `flutter_riverpod` | 3.4.3 | State management |
+| `go_router` | 18.0.1 | Declarative routing |
+| `dio` | 5.11.1 | HTTP client for API calls |
+| `flutter_secure_storage` | 11.1.0 | Secure storage for tokens |
+| `shared_preferences` | 2.5.5 | Local preferences storage |
+| `form_builder_validators` | 11.3.0 | Form validation |
+| `internet_connection_checker_plus` | 3.1.2 | Network connectivity check |
+| `flutter_svg` | 2.3.0 | SVG rendering |
+| `carousel_slider` | 5.1.2 | Image carousel widget |
+| `cupertino_icons` | 1.0.8 | iOS-style icons |
+| `fpdart` | 1.2.0 | Functional programming (Either) |
+| `equatable` | 2.1.0 | Value equality |
+| `pinput` | 6.0.2 | PIN input widget |
+| `google_sign_in` | 7.2.0 | Google authentication |
+| `camerawesome` | 2.5.0 | Camera access for KYC document capture |
+| `image` | 4.10.1 | Image processing/manipulation |
+| `path_provider` | 2.1.6 | Access to device directories for file storage |

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
@@ -79,7 +80,9 @@ class OnboardingKycPage extends StatelessWidget {
                 SizedBox(
                   height: 45,
                   child: FilledButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      context.push('/scan-ktp');
+                    },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,

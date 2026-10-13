@@ -11,7 +11,10 @@ import 'package:simas_mobile/features/auth/presentation/pages/register_sso_page.
 import 'package:simas_mobile/features/auth/presentation/pages/splash_page.dart';
 import 'package:simas_mobile/features/auth/presentation/pages/tos_page.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/auth_session_provider.dart';
+import 'package:simas_mobile/features/kyc/presentation/pages/kyc_face_page.dart';
+import 'package:simas_mobile/features/kyc/presentation/pages/kyc_ktp_page.dart';
 import 'package:simas_mobile/features/kyc/presentation/pages/onboarding_kyc_page.dart';
+import 'package:simas_mobile/features/kyc/presentation/pages/scan_ktp_page.dart';
 import 'package:simas_mobile/features/kyc/presentation/pages/waiting_kyc_verification_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -27,6 +30,9 @@ final _authPages = [
 
 const _kycPages = [
   '/onboarding-kyc',
+  '/scan-ktp',
+  '/kyc-ktp',
+  '/kyc-face',
   '/wait-kyc-verification',
 ];
 
@@ -210,6 +216,36 @@ final routerProvider = Provider<GoRouter>((ref) {
             key: state.pageKey,
             child: const OnboardingKycPage(),
             transitionsBuilder: scaleDown,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/scan-ktp',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const ScanKtpPage(),
+            transitionsBuilder: slideFromBottom,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/kyc-ktp',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const KycKtpPage(),
+            transitionsBuilder: slideFromRight,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/kyc-face',
+        pageBuilder: (context, state) {
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: const KycFacePage(),
+            transitionsBuilder: scale,
           );
         },
       ),

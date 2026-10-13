@@ -6,6 +6,10 @@ abstract final class SecureStorageKeys {
   /// Structured storage untuk auth tokens sebagai object
   static const String authTokens = 'auth_tokens';
   static const String userData = 'user_data';
+
+  // KYC related
+  static const String ktpImage = 'ktp_image'; // KtpImageModel (path gambar KTP)
+  static const String kycFormData = 'kyc_form_data'; // KtpFormModel (data form)
 }
 
 /// Class utility untuk operasi secure storage secara async.
