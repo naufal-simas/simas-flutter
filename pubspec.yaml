@@ -50,6 +50,7 @@ dependencies:
   camerawesome: ^2.5.0
   image: ^4.10.1
   path_provider: ^2.1.6
+  face_detection_tflite: ^6.10.1
 
 dev_dependencies:
   flutter_test:
