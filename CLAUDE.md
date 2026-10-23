@@ -457,7 +457,6 @@ Future<Either<Failure, UserEntity>> getCurrentUser() async {
   }
 }
 ```
-```
 
 ## Auth Flow
 
@@ -506,7 +505,7 @@ Package yang saat ini tersedia:
 - `shared_preferences` | `form_builder_validators` | `internet_connection_checker_plus`
 - `flutter_svg` | `carousel_slider` | `cupertino_icons`
 - `fpdart` | `equatable` | `pinput` | `google_sign_in`
-- `camerawesome` | `image` | `path_provider`
+- `camerawesome` | `image` | `path_provider` | `face_detection_tflite`
 
 ### google_sign_in v7.2.0 Usage Guide
 
@@ -540,447 +539,306 @@ final String? idToken = account.authentication.idToken;
 
 ### camerawesome v2.5.0 Usage Guide
 
-Plugin camera Flutter dengan UI bawaan yang mendukung capture foto, streaming, perekaman video, switch sensor, autofocus, flash, filters, dan image analysis.
+Plugin kamera Flutter yang digunakan untuk pemindaian KTP dan verifikasi wajah KYC. Di project ini, implementasi menggunakan `CameraAwesomeBuilder.awesome` dengan slot builder kustom.
 
-#### Setup dan Permissions
+> **File Referensi Implementasi:**
+> - `lib/features/kyc/presentation/pages/scan_ktp_page.dart` (Scan KTP + Auto-Crop)
+> - `lib/features/kyc/presentation/pages/kyc_face_page.dart` (Face Detection Real-time)
 
-**Android** - `android/app/build.gradle`:
-```groovy
-android {
-    defaultConfig {
-        minSdkVersion 21
-    }
+#### Setup & Permissions
+- **Android (`android/app/src/main/AndroidManifest.xml`)**:
+  ```xml
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-feature android:name="android.hardware.camera" android:required="true" />
+  <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+  ```
+- **iOS (`ios/Runner/Info.plist`)**:
+  ```xml
+  <key>NSCameraUsageDescription</key>
+  <string>Camera permission is required for KYC document capture</string>
+  ```
+
+#### 1. Re-active Permission & Clean Re-initialization Pattern
+Kamera memerlukan listener izin reaktif dan mekanisme retry jika izin sempat ditolak:
+```dart
+StreamSubscription<bool>? _permissionSubscription;
+bool _cameraPermissionDenied = false;
+int _cameraBuilderVersion = 0;
+
+@override
+void initState() {
+  super.initState();
+  // Listen perubahan izin kamera
+  _permissionSubscription = CamerawesomePlugin.listenPermissionResult()?.listen((granted) {
+    if (!mounted) return;
+    setState(() => _cameraPermissionDenied = !granted);
+  });
+}
+
+// Request ulang ketika user menekan tombol retry
+Future<void> _requestCameraPermissionAgain() async {
+  await CamerawesomePlugin.stop();
+  if (!mounted) return;
+  setState(() {
+    _cameraPermissionDenied = false;
+    _cameraBuilderVersion++; // Increment version untuk trigger rebuild bersih
+  });
+}
+
+@override
+void dispose() {
+  _permissionSubscription?.cancel();
+  super.dispose();
 }
 ```
 
-**Android** - `android/app/src/main/AndroidManifest.xml`:
-```xml
-<uses-permission android:name="android.permission.CAMERA" />
-<uses-permission android:name="android.permission.RECORD_AUDIO" />
-<uses-feature android:name="android.hardware.camera" android:required="true" />
-<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+Bungkus `CameraAwesomeBuilder` dengan `KeyedSubtree`:
+```dart
+KeyedSubtree(
+  key: ValueKey(_cameraBuilderVersion),
+  child: CameraAwesomeBuilder.awesome( ... ),
+)
 ```
 
-**iOS** - `ios/Runner/Info.plist`:
-```xml
-<key>NSCameraUsageDescription</key>
-<string>Camera permission is required for KYC document capture</string>
-<key>NSMicrophoneUsageDescription</key>
-<string>Microphone permission is required for video recording</string>
-```
-
-#### Built-in UI (CameraAwesomeBuilder.awesome)
-
-UI bawaan yang siap pakai:
+#### 2. Konfigurasi Standar `CameraAwesomeBuilder.awesome`
+Gunakan slot builder untuk kustomisasi UI tanpa membuat kontrol kamera dari awal:
 
 ```dart
-import 'package:camerawesome/camerawesome_plugin.dart';
-
 CameraAwesomeBuilder.awesome(
-  saveConfig: SaveConfig.photo(
-    pathBuilder: (sensors) async {
-      final dir = await getTemporaryDirectory();
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      return SingleCaptureRequest(
-        '${dir.path}/photo_$timestamp.jpg',
-        sensors.first,
-      );
-    },
-  ),
   sensorConfig: SensorConfig.single(
-    sensor: Sensor.position(SensorPosition.back),
-    flashMode: FlashMode.auto,
-    aspectRatio: CameraAspectRatios.ratio_4_3,
+    sensor: Sensor.position(SensorPosition.back), // atau SensorPosition.front
+    aspectRatio: CameraAspectRatios.ratio_4_3,     // atau ratio_1_1
   ),
-  onMediaCaptureEvent: (event) {
-    if (event.status == MediaCaptureStatus.success && event.isPicture) {
-      event.captureRequest.when(
-        single: (single) {
-          debugPrint('Photo saved: ${single.file?.path}');
-        },
-        multiple: (multiple) { /* handle multiple */ },
-      );
-    }
-  },
-)
-```
-
-#### Custom UI (CameraAwesomeBuilder.custom)
-
-Kontrol penuh UI dengan builder kustom:
-
-```dart
-CameraAwesomeBuilder.custom(
-  saveConfig: SaveConfig.photo(
-    pathBuilder: (sensors) async {
-      final dir = await getTemporaryDirectory();
-      return SingleCaptureRequest(
-        '${dir.path}/photo_${DateTime.now().millisecondsSinceEpoch}.jpg',
-        sensors.first,
-      );
-    },
+  previewFit: CameraPreviewFit.contain,
+  previewAlignment: Alignment.topCenter,
+  onPreviewScaleBuilder: (state) => OnPreviewScale(onScale: (scale) => 1.0), // Lock 1.0x scale
+  topActionsBuilder: (state) => AwesomeTopActions(
+    state: state,
+    children: [BackButton(color: Colors.white)],
   ),
-  sensorConfig: SensorConfig.single(
-    sensor: Sensor.position(SensorPosition.back),
-    flashMode: FlashMode.auto,
-  ),
-  builder: (cameraState, previewSize, previewRect) {
-    return cameraState.when(
-      onPreparingCamera: (state) =>
-          const Center(child: CircularProgressIndicator()),
-      onPhotoMode: (state) => CustomPhotoUI(state),
-      onVideoMode: (state) => CustomVideoUI(state),
-      onVideoRecordingMode: (state) => CustomRecordingUI(state),
-    );
-  },
-)
-```
-
-#### Six Camera States
-
-| State | Description |
-|-------|-------------|
-| `PreparingCameraState` | Camera initializing |
-| `PhotoCameraState` | Ready for photos |
-| `VideoCameraState` | Ready for video |
-| `VideoRecordingCameraState` | Actively recording |
-| `PreviewCameraState` | Preview-only mode |
-| `AnalysisCameraState` | Analysis-only mode |
-
-#### Complete KYC KTP Scanner Example
-
-```dart
-import 'package:camerawesome/camerawesome_plugin.dart';
-import 'dart:io';
-
-class ScanKtpPage extends StatefulWidget {
-  const ScanKtpPage({super.key});
-
-  @override
-  State<ScanKtpPage> createState() => _ScanKtpPageState();
-}
-
-class _ScanKtpPageState extends State<ScanKtpPage> {
-  String? _frontImagePath;
-  String? _backImagePath;
-  int _captureStep = 0; // 0: front, 1: back, 2: done
-
-  @override
-  Widget build(BuildContext context) {
-    if (_captureStep == 2) {
-      return _buildPreviewPage();
-    }
-
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: CameraAwesomeBuilder.custom(
-        saveConfig: SaveConfig.photo(
-          pathBuilder: (sensors) async {
-            final dir = await getTemporaryDirectory();
-            final timestamp = DateTime.now().millisecondsSinceEpoch;
-            return SingleCaptureRequest(
-              '${dir.path}/ktp_${_captureStep}_$timestamp.jpg',
-              sensors.first,
-            );
-          },
-        ),
-        sensorConfig: SensorConfig.single(
-          sensor: Sensor.position(SensorPosition.back),
-          flashMode: FlashMode.off,
-        ),
-        builder: (cameraState, previewSize, previewRect) {
-          return cameraState.when(
-            onPreparingCamera: (state) =>
-                const Center(child: CircularProgressIndicator()),
-            onPhotoMode: (state) => _buildCameraUI(state),
-            onVideoMode: (state) => _buildCameraUI(state),
-            onVideoRecordingMode: (state) => _buildCameraUI(state),
-          );
-        },
-        onMediaCaptureEvent: (event) {
-          if (event.status == MediaCaptureStatus.success && event.isPicture) {
-            event.captureRequest.when(
-              single: (single) {
-                setState(() {
-                  if (_captureStep == 0) {
-                    _frontImagePath = single.file?.path;
-                    _captureStep = 1;
-                  } else {
-                    _backImagePath = single.file?.path;
-                    _captureStep = 2;
-                  }
-                });
-              },
-              multiple: (multiple) {},
-            );
-          }
-        },
-      ),
-    );
-  }
-
-  Widget _buildCameraUI(PhotoCameraState state) {
-    return Stack(
+  middleContentBuilder: (state) => const SizedBox.shrink(),
+  bottomActionsBuilder: (state) => Padding(
+    padding: const EdgeInsets.only(bottom: 50, left: 32, right: 32),
+    child: Column(
       children: [
-        // Camera preview
-        Positioned.fill(child: state.cameraPreview),
-        // KTP overlay guide
-        Positioned.fill(child: CustomPaint(painter: KtpOverlayPainter())),
-        // Controls
-        Positioned(
-          bottom: 60,
-          left: 0,
-          right: 0,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _captureStep == 0
-                    ? 'Pindai sisi DEPAN KTP'
-                    : 'Pindai sisi BELAKANG KTP',
-                style: TextStyle(color: Colors.white, fontSize: 16),
-              ),
-              SizedBox(height: 20),
-              GestureDetector(
-                onTap: () => state.takePhoto(),
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 4),
-                  ),
-                  child: Container(
-                    margin: EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        AwesomeCaptureButton(state: state),
       ],
-    );
-  }
-
-  Widget _buildPreviewPage() {
-    return Scaffold(
-      appBar: AppBar(title: Text('Preview KTP')),
-      body: Column(
-        children: [
-          if (_frontImagePath != null) Image.file(File(_frontImagePath!)),
-          if (_backImagePath != null) Image.file(File(_backImagePath!)),
-          ElevatedButton(
-            onPressed: () => _uploadImages(),
-            child: Text('Upload'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _uploadImages() async {
-    // Implement upload logic
-  }
-}
-
-class KtpOverlayPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withOpacity(0.5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-
-    final rectWidth = size.width * 0.9;
-    final rectHeight = rectWidth * 0.63;
-    final left = (size.width - rectWidth) / 2;
-    final top = (size.height - rectHeight) / 2;
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(left, top, rectWidth, rectHeight),
-        Radius.circular(12),
-      ),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-```
-
-#### Sensor Configuration
-
-```dart
-// Single sensor
-sensorConfig: SensorConfig.single(
-  sensor: Sensor.position(SensorPosition.back), // atau .front
-  flashMode: FlashMode.auto,
-  aspectRatio: CameraAspectRatios.ratio_4_3, // atau ratio_16_9
-)
-
-// Multiple sensors (multi-camera)
-sensorConfig: SensorConfig.multiple(
-  sensors: [
-    Sensor.position(SensorPosition.back),
-    Sensor.position(SensorPosition.front),
-  ],
-  flashMode: FlashMode.auto,
-  aspectRatio: CameraAspectRatios.ratio_16_9,
-)
-```
-
-#### SaveConfig Factories
-
-| Factory | Description |
-|---------|-------------|
-| `SaveConfig.photo()` | Photos only |
-| `SaveConfig.video()` | Videos only |
-| `SaveConfig.photoAndVideo()` | Both modes |
-
-```dart
-saveConfig: SaveConfig.photo(
-  exifPreferences: ExifPreferences(saveGpsLocation: true),
-  mirrorFrontCamera: true,
-)
-```
-
-#### Flash Modes
-
-```dart
-FlashMode.auto    // Otomatis
-FlashMode.always  // Selalu on
-FlashMode.off     // Selalu off
-```
-
-#### Sensor Control (via state)
-
-```dart
-// Flash
-sensorConfig.switchCameraFlash()
-sensorConfig.setFlashMode(FlashMode.auto)
-
-// Zoom (0.0 - 1.0)
-sensorConfig.setZoom(0.5)
-
-// Aspect ratio
-sensorConfig.setAspectRatio(CameraAspectRatios.ratio_16_9)
-
-// Switch camera
-state.switchCameraSensor(
-  aspectRatio: CameraAspectRatios.ratio_4_3,
-)
-```
-
-#### Video Recording
-
-```dart
-saveConfig: SaveConfig.photoAndVideo(
-  videoOptions: VideoOptions(
-    enableAudio: true,
-    ios: CupertinoVideoOptions(fps: 30),
-    android: AndroidVideoOptions(
-      bitrate: 6000000,
-      quality: VideoRecordingQuality.fhd,
     ),
   ),
-)
-
-// Start recording
-videoState.startRecording()
-
-// Stop recording
-videoRecordingState.stopRecording()
-
-// Pause/Resume
-videoRecordingState.pauseRecording()
-videoRecordingState.resumeRecording()
-```
-
-#### Image Analysis (for ML/OCR)
-
-```dart
-CameraAwesomeBuilder.custom(
-  imageAnalysisConfig: AnalysisConfig(
-    androidOptions: const AndroidAnalysisOptions.nv21(width: 1024),
-    autoStart: true,
-    maxFramesPerSecond: 20,
+  previewDecoratorBuilder: (state, preview) {
+    // preview adalah AnalysisPreview (menyediakan nativePreviewSize, scale, convertFromImage)
+    return CustomPaint(painter: ...);
+  },
+  saveConfig: SaveConfig.photo(
+    pathBuilder: (sensors) async {
+      final appSupportDir = await getApplicationSupportDirectory();
+      final targetDir = await Directory('${appSupportDir.path}/simas').create(recursive: true);
+      return SingleCaptureRequest(
+        '${targetDir.path}/simas_ktp_${DateTime.now().microsecondsSinceEpoch}.jpg',
+        sensors.first,
+      );
+    },
   ),
-  onImageForAnalysis: (analysisImage) async {
-    // Process image for barcode/face detection
-    return AnalysisStatus.success;
+  onMediaCaptureEvent: (capture) {
+    if (capture.status == MediaCaptureStatus.success && capture.isPicture) {
+      capture.captureRequest.when(
+        single: (request) {
+          final path = request.file?.path;
+          if (path != null) {
+            // Lakukan pemrosesan foto (misal: crop KTP)
+          }
+        },
+        multiple: (_) {},
+      );
+    }
   },
 )
 ```
 
-#### Filter (Live Preview)
+#### 3. Pola Auto-Cropping KTP (`scan_ktp_page.dart`)
+1. **Perhitungan Region Crop di `CustomPainter` (`previewDecoratorBuilder`)**:
+   Hitung `cameraRect` dari `preview.nativePreviewSize * preview.scale` dan alignment. Hitung rasio KTP (`1.586`), lalu normalisasikan koordinat crop (0.0 - 1.0) relatif terhadap `cameraRect`:
+   ```dart
+   final frameWidth = math.min(cameraRect.width * 0.9, cameraRect.height * 1.586 * 0.9);
+   final frameHeight = frameWidth / 1.586;
+   final frameRect = Rect.fromCenter(center: cameraRect.center, width: frameWidth, height: frameHeight);
 
+   // Normalisasi crop region (0.0 - 1.0)
+   final normalizedCropRegion = Rect.fromLTRB(
+     (frameRect.left - cameraRect.left) / cameraRect.width,
+     (frameRect.top - cameraRect.top) / cameraRect.height,
+     (frameRect.right - cameraRect.left) / cameraRect.width,
+     (frameRect.bottom - cameraRect.top) / cameraRect.height,
+   );
+   ```
+2. **Eksekusi Crop dengan Package `image`**:
+   ```dart
+   final file = File(path);
+   final decoded = img.decodeImage(await file.readAsBytes());
+   if (decoded == null) return;
+
+   // WAJIB: Normalisasi rotasi EXIF dari sensor kamera
+   final source = img.bakeOrientation(decoded);
+
+   // Tangani perbedaan orientasi preview layar vs sensor
+   final previewIsLandscape = previewSize.width > previewSize.height;
+   final sourceIsLandscape = source.width > source.height;
+   final axesAreRotated = previewIsLandscape != sourceIsLandscape;
+
+   final sourceCropRegion = axesAreRotated
+       ? Rect.fromLTRB(cropRegion.top, 1 - cropRegion.right, cropRegion.bottom, 1 - cropRegion.left)
+       : cropRegion;
+   final cropAspectRatio = axesAreRotated ? 1 / 1.586 : 1.586;
+
+   // Hitung pixel bounds dengan clamping aman
+   final requestedWidth = sourceCropRegion.width * source.width;
+   final maxWidthForAspect = source.height * cropAspectRatio;
+   final cropWidth = math.min(math.min(requestedWidth, maxWidthForAspect), source.width.toDouble());
+   final cropHeight = math.min(cropWidth / cropAspectRatio, source.height.toDouble());
+
+   final left = (sourceCropRegion.center.dx * source.width - cropWidth / 2).clamp(0.0, source.width - cropWidth).round();
+   final top = (sourceCropRegion.center.dy * source.height - cropHeight / 2).clamp(0.0, source.height - cropHeight).round();
+
+   var cropped = img.copyCrop(
+     source,
+     x: left,
+     y: top,
+     width: cropWidth.round().clamp(1, source.width - left),
+     height: cropHeight.round().clamp(1, source.height - top),
+   );
+
+   if (axesAreRotated) {
+     cropped = img.copyRotate(cropped, angle: previewIsLandscape ? 90 : -90);
+   }
+
+   final encoded = Uint8List.fromList(img.encodeJpg(cropped, quality: 100));
+   await permanentFile.writeAsBytes(encoded);
+   await file.delete(); // Hapus file temporary yang belum di-crop
+   ```
+
+---
+
+### face_detection_tflite v6.10.1 Usage Guide
+
+Library deteksi wajah dan facial landmark berbasis Google MediaPipe & LiteRT/TensorFlow Lite yang berjalan offline murni. Digunakan untuk live face verification KYC.
+
+> **File Referensi Implementasi:**
+> - `lib/features/kyc/presentation/pages/kyc_face_page.dart`
+
+#### 1. Inisialisasi & Lifecycle Detector
+```dart
+FaceDetector? _faceDetector;
+
+Future<void> _initFaceDetector() async {
+  try {
+    _faceDetector = await FaceDetector.create(
+      model: FaceDetectionModel.frontCamera, // Optimasi untuk kamera selfie/depan
+      minFaceSize: 0.3,                      // Minimum fraksi wajah pada frame
+    );
+  } catch (e) {
+    debugPrint('FaceDetector init error: $e');
+  }
+}
+
+@override
+void dispose() {
+  _faceDetector?.dispose(); // WAJIB: Bersihkan resource model native
+  super.dispose();
+}
+```
+
+#### 2. Konfigurasi Image Analysis di Camerawesome
+Batasi FPS agar pemrosesan model tidak membebani UI thread:
 ```dart
 CameraAwesomeBuilder.awesome(
-  filter: AwesomeFilter.NoFilter,
-  availableFilters: [
-    AwesomeFilter.NoFilter,
-    AwesomeFilter.AddictiveRed,
-    AwesomeFilter.AddictiveBlue,
-    AwesomeFilter.Clarendon,
-    // ... 30 total filters
-  ],
+  sensorConfig: SensorConfig.single(
+    sensor: Sensor.position(SensorPosition.front),
+    aspectRatio: CameraAspectRatios.ratio_1_1,
+  ),
+  imageAnalysisConfig: AnalysisConfig(
+    androidOptions: const AndroidAnalysisOptions.nv21(width: 640),
+    cupertinoOptions: CupertinoAnalysisOptions.bgra8888(),
+    autoStart: true,
+    maxFramesPerSecond: 5, // 5 FPS sangat cukup untuk KYC dan hemat CPU
+  ),
+  onImageForAnalysis: (image) => _analyzeImage(image),
+  ...
 )
-
-// Set filter programmatically
-state.setFilter(AwesomeFilter.Sierra)
 ```
 
-**Available Filters:**
-- Basic: NoFilter
-- Addictive: AddictiveRed, AddictiveBlue
-- Popular: Amaro, Clarendon, Gingham, Hefe, Inkwell, Lo-Fi, Sierra, X-Pro II
-- Artistic: Aden, Brooklyn, Crema, Dogpatch, Hudson, Juno, Larks, Ludwig, Moon, Reyes, Stinson, Sutro, Walden, Willow
-- Modern: Ashby, Brannan, Ginza, Perpetua, Slumber
-
-#### Stream Properties (Reactive UI)
-
-Properties dengan `$` adalah streams:
-
+#### 3. Konversi Stream `AnalysisImage` & Deteksi Wajah
+Gunakan extension `.when()` bawaan Camerawesome untuk mengubah frame ke format `JpegImage` secara universal:
 ```dart
-StreamBuilder<SensorConfig>(
-  stream: state.sensorConfig$,
-  builder: (_, sensorSnapshot) {
-    return StreamBuilder<FlashMode>(
-      stream: sensorSnapshot.requireData.flashMode$,
-      builder: (context, flashSnapshot) {
-        return AwesomeFlashButton(
-          flashMode: flashSnapshot.requireData,
-          onTap: () => sensorSnapshot.requireData.switchCameraFlash(),
-        );
-      },
+Future<void> _analyzeImage(AnalysisImage analysisImage) async {
+  if (_faceDetector == null) return;
+  JpegImage? jpegImage;
+
+  try {
+    await analysisImage.when(
+      nv21: (nv) async => jpegImage = await nv.toJpeg(),
+      bgra8888: (bgra) async => jpegImage = await bgra.toJpeg(),
+      yuv420: (yuv) async => jpegImage = await yuv.toJpeg(),
+      jpeg: (jpeg) => jpegImage = jpeg,
     );
-  },
-)
+
+    if (jpegImage == null) return;
+
+    final faces = await _faceDetector!.detectFacesFromBytes(
+      jpegImage!.bytes,
+      mode: FaceDetectionMode.full, // Mode full untuk mesh, kontur, pose kepala, dan liveness
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _faces = faces;
+      _lastAnalysisImage = analysisImage;
+    });
+  } catch (e) {
+    debugPrint('Face detection error: $e');
+  }
+}
 ```
 
-#### Key Differences from camera package
+#### 4. Transformasi Koordinat Sensor ke Layar Preview
+Kamera depan pada smartphone memiliki rotasi sensor 90° dan pencerminan (mirroring).
+1. **Konversi Dasar via `AnalysisPreview`**:
+   ```dart
+   final topLeft = preview.convertFromImage(Offset(box.topLeft.x, box.topLeft.y), analysisImage);
+   final bottomRight = preview.convertFromImage(Offset(box.bottomRight.x, box.bottomRight.y), analysisImage);
+   final rawFaceRect = Rect.fromLTRB(topLeft.dx, topLeft.dy, bottomRight.dx, bottomRight.dy);
+   ```
+2. **Koreksi Rotasi 90° CCW + Flip Horizontal (Wajib untuk Kamera Depan)**:
+   ```dart
+   Rect _rotate90CCWThenFlipHRect(Rect faceRect, Rect previewRect, double leftPadding) {
+     return Rect.fromLTRB(
+       previewRect.center.dx - (faceRect.bottomRight.dy - previewRect.center.dy) + leftPadding,
+       previewRect.center.dy - (faceRect.bottomRight.dx - previewRect.center.dx),
+       previewRect.center.dx - (faceRect.topLeft.dy - previewRect.center.dy) + leftPadding,
+       previewRect.center.dy - (faceRect.topLeft.dx - previewRect.center.dx),
+     );
+   }
 
-| camera | camerawesome |
-|--------|--------------|
-| `CameraController` | `CameraAwesomeBuilder` |
-| `ResolutionPreset` | `CameraAspectRatios` |
-| `takePicture()` | `takePhoto()` |
-| Manual lifecycle | Auto handles lifecycle |
-| Manual permissions | Built-in permission handling |
-| No built-in UI | Built-in customizable UI |
+   Point _rotate90CCWThenFlipHPoint(Point point, Offset pivot, double? leftPadding) {
+     return Point(
+       pivot.dx - (point.y - pivot.dy) + (leftPadding ?? 0),
+       pivot.dy - (point.x - pivot.dx),
+       point.z,
+     );
+   }
+   ```
 
-**Catatan penting:**
-- Gunakan `state.takePhoto()` bukan `state.capturePhoto()` untuk v2.x
-- `CameraAwesomeBuilder.custom()` untuk custom UI
-- `CameraAwesomeBuilder.awesome()` untuk UI bawaan
-- Properties dengan `$` adalah streams (gunakan StreamBuilder)
-- Camera lifecycle otomatis ditangani camerawesome
+#### 5. Kriteria & Validasi KYC Wajah (`kyc_face_page.dart`)
+- **Tepat 1 Wajah**: `faces.length == 1` (tolak jika 0 atau > 1).
+- **Wajah di Dalam Frame Cutout**:
+  Seluruh 4 sudut `faceRect` (topLeft, topRight, bottomLeft, bottomRight) dan titik kontur wajah (`face.getContour(FaceContourType.face)`) harus berada di dalam batas lingkaran/oval (`cutoutBounds.contains(...)`).
+- **Head Euler Angles (Pose Kepala Lurus)**:
+  - `face.headEulerAngleX`: Kemiringan atas-bawah (pitch).
+  - `face.headEulerAngleY`: Menoleh kiri-kanan (yaw).
+  - `face.headEulerAngleZ`: Kemiringan bidang (roll).
+- **Liveness & Deteksi Ekspresi**:
+  - `face.smilingProbability`: Probabilitas senyum (0.0 - 1.0).
+  - `face.leftEyeOpenProbability` & `face.rightEyeOpenProbability`: Deteksi mata terbuka/kedipan.
+  - `face.mesh`: 468 titik 3D mesh (contoh validasi kedalaman Z: `face.mesh?[1].z`).
 
 ### image v4.10.1 Usage Guide
 
@@ -1124,3 +982,4 @@ When adding a new feature, follow this checklist:
 | `camerawesome` | 2.5.0 | Camera access for KYC document capture |
 | `image` | 4.10.1 | Image processing/manipulation |
 | `path_provider` | 2.1.6 | Access to device directories for file storage |
+| `face_detection_tflite` | 6.10.1 | Real-time face detection & facial landmarks (LiteRT/TFLite) |
