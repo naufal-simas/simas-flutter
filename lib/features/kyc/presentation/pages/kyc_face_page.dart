@@ -6,9 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/widgets/custom_app_bar.dart';
+import 'package:simas_mobile/features/kyc/presentation/widgets/ring_ornament.dart';
 
 class KycFacePage extends ConsumerStatefulWidget {
-  const KycFacePage({super.key});
+  const KycFacePage({super.key, this.ornament});
+
+  /// Konfigurasi ornamen ring di sekeliling cutout wajah.
+  ///
+  /// Nanti bisa dipakai untuk membimbing user menengok ke arah tertentu,
+  /// mis. dengan [RingOrnamentConfig.highlight] pada sisi atas.
+  final RingOrnamentConfig? ornament;
 
   @override
   ConsumerState<KycFacePage> createState() => _KycFacePageState();
@@ -24,6 +31,13 @@ class _KycFacePageState extends ConsumerState<KycFacePage> {
   FaceDetector? _faceDetector;
   List<Face> _faces = [];
   AnalysisImage? _lastAnalysisImage;
+
+  /// Ornamen di sekeliling cutout.
+  ///
+  /// Diambil dari argumen [KycFacePage.ornament], dan nanti bisa disorot per
+  /// arah (panduan liveness) lewat [RingOrnamentConfig.highlight].
+  RingOrnamentConfig get _ornamentConfig =>
+      widget.ornament ?? const RingOrnamentConfig();
 
   @override
   void initState() {
@@ -256,6 +270,7 @@ class _KycFacePageState extends ConsumerState<KycFacePage> {
                   analysisImage: _lastAnalysisImage,
                   faceRectInPreview: faceRectInPreview,
                   faceContourInPreview: faceContourInPreview,
+                  ornament: _ornamentConfig,
                 );
               },
             ),
@@ -301,6 +316,7 @@ class _FaceScanOverlay extends StatelessWidget {
   final AnalysisImage? analysisImage;
   final Rect? faceRectInPreview;
   final List<Point>? faceContourInPreview;
+  final RingOrnamentConfig? ornament;
 
   const _FaceScanOverlay({
     required this.preview,
@@ -310,6 +326,7 @@ class _FaceScanOverlay extends StatelessWidget {
     this.analysisImage,
     this.faceRectInPreview,
     this.faceContourInPreview,
+    this.ornament,
   });
 
   @override
@@ -376,6 +393,18 @@ class _FaceScanOverlay extends StatelessWidget {
                 ),
               ),
             ),
+            // Ornamen di sekitar lingkaran (arc + garis radial keluar).
+            // Diletakkan setelah overlay agar tergambar di atasnya.
+            if (ornament != null)
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: RingOrnamentPainter(
+                    center: previewRect.center,
+                    radius: cutoutRadius,
+                    config: ornament!.highlight(OrnamentSide.top, color: Colors.red),
+                  ),
+                ),
+              ),
             // Face bounding box overlay
             if (faceRectInPreview != null)
               Positioned.fill(
@@ -475,6 +504,17 @@ class _FaceScanOverlay extends StatelessWidget {
             ),
             Positioned(
               top: cutoutBounds.bottom + 160,
+              left: 0,
+              right: 0,
+              child: Text(
+                face != null
+                    ? 'Face Proximity: ${face.mesh?[1].z?.toStringAsFixed(2)}'
+                    : '-',
+                textAlign: TextAlign.center,
+              ),
+            ),
+            Positioned(
+              top: cutoutBounds.bottom + 190,
               left: 0,
               right: 0,
               child: Text(
