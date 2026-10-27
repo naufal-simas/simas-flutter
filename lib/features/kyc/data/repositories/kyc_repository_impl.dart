@@ -3,12 +3,14 @@ import 'package:simas_mobile/core/errors/exceptions.dart';
 import 'package:simas_mobile/core/errors/failures.dart';
 import 'package:simas_mobile/features/kyc/business/entities/ktp_form_entity.dart';
 import 'package:simas_mobile/features/kyc/business/entities/ktp_image_entity.dart';
+import 'package:simas_mobile/features/kyc/business/entities/kyc_face_entity.dart';
 import 'package:simas_mobile/features/kyc/business/entities/wilayah_entity.dart';
 import 'package:simas_mobile/features/kyc/business/repositories/kyc_repository.dart';
 import 'package:simas_mobile/features/kyc/data/datasources/kyc_local_datasource.dart';
 import 'package:simas_mobile/features/kyc/data/datasources/kyc_remote_datasource.dart';
 import 'package:simas_mobile/features/kyc/data/models/ktp_form_model.dart';
 import 'package:simas_mobile/features/kyc/data/models/ktp_image_model.dart';
+import 'package:simas_mobile/features/kyc/data/models/kyc_face_model.dart';
 
 /// Implementasi KycRepository.
 /// Menghandle operasi KYC: simpan gambar, scan OCR, dan data wilayah.
@@ -157,6 +159,49 @@ class KycRepositoryImpl implements KycRepository {
       return Left(CacheFailure(message: e.message));
     } catch (e) {
       return Left(CacheFailure(message: 'Gagal mengambil data form KYC: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, KycFaceEntity>> saveKycFace(String imagePath) async {
+    try {
+      // Simpan path ke storage (file sudah disimpan di kyc_face_page.dart)
+      final faceModel = KycFaceModel(imagePath: imagePath);
+      await localDataSource.saveKycFace(faceModel);
+      return Right(faceModel);
+    } on CacheException catch (e) {
+      return Left(CacheFailure(message: e.message));
+    } catch (e) {
+      return Left(CacheFailure(message: 'Gagal menyimpan gambar wajah KYC: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, KycFaceEntity?>> getKycFace() async {
+    try {
+      final face = await localDataSource.getKycFace();
+      return Right(face);
+    } on CacheException catch (e) {
+      return Left(CacheFailure(message: e.message));
+    } catch (e) {
+      return Left(CacheFailure(message: 'Gagal mengambil gambar wajah KYC: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteKycFace() async {
+    try {
+      // Ambil path dulu sebelum hapus
+      final face = await localDataSource.getKycFace();
+      if (face != null) {
+        await localDataSource.deleteKycFaceFile(face.imagePath);
+      }
+      await localDataSource.clearKycFace();
+      return const Right(null);
+    } on CacheException catch (e) {
+      return Left(CacheFailure(message: e.message));
+    } catch (e) {
+      return Left(CacheFailure(message: 'Gagal menghapus gambar wajah KYC: $e'));
     }
   }
 }

@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:simas_mobile/core/errors/failures.dart';
 import 'package:simas_mobile/features/kyc/business/entities/ktp_form_entity.dart';
 import 'package:simas_mobile/features/kyc/business/entities/ktp_image_entity.dart';
+import 'package:simas_mobile/features/kyc/business/entities/kyc_face_entity.dart';
 import 'package:simas_mobile/features/kyc/business/entities/wilayah_entity.dart';
 
 /// Repository interface untuk operasi KYC.
@@ -45,4 +46,15 @@ abstract class KycRepository {
 
   /// Ambil data form KYC dari storage.
   Future<Either<Failure, KtpFormEntity?>> getKycFormData();
+
+  // ─── KYC Face operations ─────────────────────────────────────
+
+  /// Ambil data gambar wajah KYC dari storage.
+  Future<Either<Failure, KycFaceEntity?>> getKycFace();
+
+  /// Simpan path gambar wajah KYC ke local storage.
+  Future<Either<Failure, KycFaceEntity>> saveKycFace(String imagePath);
+
+  /// Hapus file gambar wajah KYC dan clear dari storage.
+  Future<Either<Failure, void>> deleteKycFace();
 }

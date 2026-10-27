@@ -10,6 +10,7 @@ abstract final class SecureStorageKeys {
   // KYC related
   static const String ktpImage = 'ktp_image'; // KtpImageModel (path gambar KTP)
   static const String kycFormData = 'kyc_form_data'; // KtpFormModel (data form)
+  static const String kycFace = 'kyc_face'; // String (path gambar wajah KYC)
 }
 
 /// Class utility untuk operasi secure storage secara async.

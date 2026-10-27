@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:simas_mobile/features/kyc/business/repositories/kyc_repository.dart';
+import 'package:simas_mobile/features/kyc/business/usecases/delete_kyc_face_usecase.dart';
 import 'package:simas_mobile/features/kyc/business/usecases/delete_ktp_image_usecase.dart';
+import 'package:simas_mobile/features/kyc/business/usecases/get_kyc_face_usecase.dart';
 import 'package:simas_mobile/features/kyc/business/usecases/get_ktp_image_usecase.dart';
 import 'package:simas_mobile/features/kyc/business/usecases/get_wilayah_usecase.dart';
+import 'package:simas_mobile/features/kyc/business/usecases/save_kyc_face_usecase.dart';
 import 'package:simas_mobile/features/kyc/business/usecases/save_kyc_form_usecase.dart';
 import 'package:simas_mobile/features/kyc/business/usecases/save_ktp_image_usecase.dart';
 import 'package:simas_mobile/features/kyc/business/usecases/scan_ktp_usecase.dart';
@@ -82,4 +85,19 @@ final saveKycFormUsecaseProvider = Provider<SaveKycFormUsecase>((ref) {
 /// Get KYC Form usecase provider
 final getKycFormUsecaseProvider = Provider<GetKycFormUsecase>((ref) {
   return GetKycFormUsecase(ref.watch(kycRepositoryProvider));
+});
+
+/// Save KYC Face usecase provider
+final saveKycFaceUsecaseProvider = Provider<SaveKycFaceUsecase>((ref) {
+  return SaveKycFaceUsecase(ref.watch(kycRepositoryProvider));
+});
+
+/// Get KYC Face usecase provider
+final getKycFaceUsecaseProvider = Provider<GetKycFaceUsecase>((ref) {
+  return GetKycFaceUsecase(ref.watch(kycRepositoryProvider));
+});
+
+/// Delete KYC Face usecase provider
+final deleteKycFaceUsecaseProvider = Provider<DeleteKycFaceUsecase>((ref) {
+  return DeleteKycFaceUsecase(ref.watch(kycRepositoryProvider));
 });
