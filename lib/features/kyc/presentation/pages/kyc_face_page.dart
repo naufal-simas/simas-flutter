@@ -26,7 +26,7 @@ class KycFacePage extends ConsumerStatefulWidget {
 enum _LivenessStep { smile, turnHead, faceForward, capture }
 
 /// Arah menengok untuk validasi liveness.
-enum _TurnDirection { up, down, left, right }
+enum _TurnDirection { up, left, right } // Tanpa down
 
 class _KycFacePageState extends ConsumerState<KycFacePage> {
   final Alignment _previewAlignment = Alignment.topCenter;
@@ -94,7 +94,7 @@ class _KycFacePageState extends ConsumerState<KycFacePage> {
     }
 
     // Lebar stroke menebal saat kondisi terdeteksi, selain itu default.
-    final strokeWidth = _isConditionDetected ? 2.0 : 1.0;
+    final strokeWidth = _isConditionDetected || _livenessStep == _LivenessStep.capture ? 2.0 : 1.0;
 
     const activeColor = AppColors.primary;
     const inactiveColor = AppColors.buttonGrayBorder;
@@ -118,7 +118,7 @@ class _KycFacePageState extends ConsumerState<KycFacePage> {
         defaultStyle: inactive,
         top: styleFor(_TurnDirection.up),
         right: styleFor(_TurnDirection.right),
-        bottom: styleFor(_TurnDirection.down),
+        // bottom: styleFor(_TurnDirection.down),
         left: styleFor(_TurnDirection.left),
       );
     }
@@ -240,7 +240,7 @@ class _KycFacePageState extends ConsumerState<KycFacePage> {
 
     return switch (turn) {
       _TurnDirection.up => x >= 10,
-      _TurnDirection.down => x <= -15,
+      // _TurnDirection.down => x <= -15,
       _TurnDirection.left => y >= 10,
       _TurnDirection.right => y <= -10,
     };
@@ -316,7 +316,7 @@ class _KycFacePageState extends ConsumerState<KycFacePage> {
         _conditionNotMetSince = null;
         _conditionMetSince ??= now;
 
-        if (now.difference(_conditionMetSince!) >= const Duration(seconds: 2)) {
+        if (now.difference(_conditionMetSince!) >= const Duration(milliseconds: 1500)) {
           _onStagePassed();
         }
       } else {
@@ -338,7 +338,7 @@ class _KycFacePageState extends ConsumerState<KycFacePage> {
           _usedTurns.add(turn);
           _turnCount++;
         }
-        if (_turnCount >= 3) {
+        if (_turnCount >= 2) {
           _livenessStep = _LivenessStep.faceForward;
         } else {
           _pickNextTurn();
@@ -415,7 +415,7 @@ class _KycFacePageState extends ConsumerState<KycFacePage> {
       _LivenessStep.smile => 'Silakan tersenyum',
       _LivenessStep.turnHead => switch (_currentTurn) {
         _TurnDirection.up => 'Tengok ke atas',
-        _TurnDirection.down => 'Tengok ke bawah',
+        // _TurnDirection.down => 'Tengok ke bawah',
         _TurnDirection.left => 'Tengok ke kiri',
         _TurnDirection.right => 'Tengok ke kanan',
         null => 'Ikuti arahan gerakan',
