@@ -260,7 +260,7 @@ class _KycKtpPageState extends ConsumerState<KycKtpPage> {
     if (!mounted) return;
 
     if (success) {
-      context.pushReplacement('/kyc-face');
+      context.go('/onboarding-kyc-face');
     } else {
       final error = ref.read(kycSessionProvider).error;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
