@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:camerawesome/camerawesome_plugin.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,8 +113,8 @@ class _ScanKtpPageState extends ConsumerState<ScanKtpPage> {
                         await getApplicationSupportDirectory();
 
                     final ktpDir = await Directory(
-                            '${appSupportDir.path}/simas')
-                        .create(recursive: true);
+                      '${appSupportDir.path}/simas',
+                    ).create(recursive: true);
                     final String temporaryPath =
                         '${ktpDir.path}/simas_ktp_${DateTime.now().microsecondsSinceEpoch}.jpg';
 
@@ -210,71 +212,45 @@ class _ScanKtpPageState extends ConsumerState<ScanKtpPage> {
     final file = File(path);
     if (!await file.exists()) return;
 
-    final decoded = img.decodeImage(await file.readAsBytes());
-    if (decoded == null) return;
-    final source = img.bakeOrientation(decoded);
-
-    final previewIsLandscape =
-        previewSize != null && previewSize.width > previewSize.height;
-    final sourceIsLandscape = source.width > source.height;
-    final axesAreRotated =
-        previewSize != null && previewIsLandscape != sourceIsLandscape;
-    final sourceCropRegion = axesAreRotated
-        ? Rect.fromLTRB(
-            cropRegion.top,
-            1 - cropRegion.right,
-            cropRegion.bottom,
-            1 - cropRegion.left,
-          )
-        : cropRegion;
-
-    final cropAspectRatio =
-        axesAreRotated ? 1 / _ktpAspectRatio : _ktpAspectRatio;
-    final requestedWidth = sourceCropRegion.width * source.width;
-    final maxWidthForAspect = source.height * cropAspectRatio;
-    final cropWidth = math.min(
-      math.min(requestedWidth, maxWidthForAspect),
-      source.width.toDouble(),
-    );
-    final cropHeight = math.min(
-      cropWidth / cropAspectRatio,
-      source.height.toDouble(),
-    );
-    final centerX = sourceCropRegion.center.dx * source.width;
-    final centerY = sourceCropRegion.center.dy * source.height;
-    final left = (centerX - cropWidth / 2)
-        .clamp(0.0, source.width - cropWidth)
-        .round();
-    final top = (centerY - cropHeight / 2)
-        .clamp(0.0, source.height - cropHeight)
-        .round();
-    final width = cropWidth.round().clamp(1, source.width - left);
-    final height = cropHeight.round().clamp(1, source.height - top);
-    var cropped = img.copyCrop(
-      source,
-      x: left,
-      y: top,
-      width: width,
-      height: height,
-    );
-    if (axesAreRotated) {
-      cropped = img.copyRotate(
-        cropped,
-        angle: previewIsLandscape ? 90 : -90,
-      );
+    // Heavy image processing is delegated to a separate isolate so the UI
+    // thread stays responsive while the crop is running.
+    final TransferableTypedData transferable;
+    try {
+      transferable = await compute(_cropKtpImageInIsolate, <String, Object?>{
+        'path': path,
+        'cropLeft': cropRegion.left,
+        'cropTop': cropRegion.top,
+        'cropRight': cropRegion.right,
+        'cropBottom': cropRegion.bottom,
+        'previewWidth': previewSize?.width,
+        'previewHeight': previewSize?.height,
+        'aspectRatio': _ktpAspectRatio,
+      });
+    } catch (e) {
+      debugPrint('Crop KTP gagal: $e');
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Gagal memproses gambar. Silakan coba lagi.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      return;
     }
 
-    // Encode cropped image
-    final Uint8List encoded = Uint8List.fromList(
-      img.encodeJpg(cropped, quality: 100),
-    );
-
+    final Uint8List encoded = transferable.materialize().asUint8List();
+    if (encoded.isEmpty) return;
     if (!mounted) return;
 
     // Save cropped image directly to application support directory
     final appSupportDir = await getApplicationSupportDirectory();
-    final ktpDir = await Directory('${appSupportDir.path}/simas').create(recursive: true);
-    final permanentPath = '${ktpDir.path}/simas_ktp_crop_${DateTime.now().microsecondsSinceEpoch}.jpg';
+    final ktpDir = await Directory('${appSupportDir.path}/simas')
+        .create(recursive: true);
+    final permanentPath =
+        '${ktpDir.path}/simas_ktp_crop_${DateTime.now().microsecondsSinceEpoch}.jpg';
     final permanentFile = File(permanentPath);
     await permanentFile.writeAsBytes(encoded);
 
@@ -282,7 +258,9 @@ class _ScanKtpPageState extends ConsumerState<ScanKtpPage> {
     await file.delete();
 
     // Save to storage via provider
-    final success = await ref.read(kycSessionProvider.notifier).saveKtpImage(permanentPath);
+    final success = await ref
+        .read(kycSessionProvider.notifier)
+        .saveKtpImage(permanentPath);
 
     if (!mounted) return;
 
@@ -292,12 +270,14 @@ class _ScanKtpPageState extends ConsumerState<ScanKtpPage> {
     } else {
       // Show error and stay on current page
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Gagal menyimpan gambar. Silakan coba lagi.'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Gagal menyimpan gambar. Silakan coba lagi.'),
+            backgroundColor: Colors.red,
+          ),
+        );
     }
   }
 }
@@ -410,4 +390,100 @@ class _KtpFramePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _KtpFramePainter oldDelegate) => false;
+}
+
+/// Runs the KTP cropping work on a separate isolate so the heavy image
+/// processing does not block the UI thread.
+///
+/// Arguments are plain numbers/strings so they can be safely sent across the
+/// isolate boundary. The result is returned as [TransferableTypedData] so the
+/// encoded JPEG bytes are transferred (not copied) back to the main isolate.
+Future<TransferableTypedData> _cropKtpImageInIsolate(
+  Map<String, Object?> args,
+) async {
+  final String path = args['path']! as String;
+  final double cropLeft = (args['cropLeft']! as num).toDouble();
+  final double cropTop = (args['cropTop']! as num).toDouble();
+  final double cropRight = (args['cropRight']! as num).toDouble();
+  final double cropBottom = (args['cropBottom']! as num).toDouble();
+  final double aspectRatio = (args['aspectRatio']! as num).toDouble();
+  final double? previewWidth = (args['previewWidth'] as num?)?.toDouble();
+  final double? previewHeight = (args['previewHeight'] as num?)?.toDouble();
+
+  final File file = File(path);
+  if (!await file.exists()) {
+    return TransferableTypedData.fromList([Uint8List(0)]);
+  }
+
+  final img.Image? decoded = img.decodeImage(await file.readAsBytes());
+  if (decoded == null) {
+    return TransferableTypedData.fromList([Uint8List(0)]);
+  }
+  final img.Image source = img.bakeOrientation(decoded);
+
+  final bool hasPreview = previewWidth != null && previewHeight != null;
+  final bool previewIsLandscape = hasPreview && previewWidth > previewHeight;
+  final bool sourceIsLandscape = source.width > source.height;
+  final bool axesAreRotated =
+      hasPreview && previewIsLandscape != sourceIsLandscape;
+
+  // Normalized crop region, remapped when preview & source axes differ.
+  final double regionLeft;
+  final double regionTop;
+  final double regionRight;
+  final double regionBottom;
+  if (axesAreRotated) {
+    regionLeft = cropTop;
+    regionTop = 1 - cropRight;
+    regionRight = cropBottom;
+    regionBottom = 1 - cropLeft;
+  } else {
+    regionLeft = cropLeft;
+    regionTop = cropTop;
+    regionRight = cropRight;
+    regionBottom = cropBottom;
+  }
+
+  final double regionWidth = regionRight - regionLeft;
+  final double regionHeight = regionBottom - regionTop;
+  final double regionCenterX = regionLeft + regionWidth / 2;
+  final double regionCenterY = regionTop + regionHeight / 2;
+
+  final double cropAspectRatio = axesAreRotated ? 1 / aspectRatio : aspectRatio;
+  final double requestedWidth = regionWidth * source.width;
+  final double maxWidthForAspect = source.height * cropAspectRatio;
+  final double cropWidth = math.min(
+    math.min(requestedWidth, maxWidthForAspect),
+    source.width.toDouble(),
+  );
+  final double cropHeight = math.min(
+    cropWidth / cropAspectRatio,
+    source.height.toDouble(),
+  );
+
+  final int left = (regionCenterX * source.width - cropWidth / 2)
+      .clamp(0.0, source.width - cropWidth)
+      .round();
+  final int top = (regionCenterY * source.height - cropHeight / 2)
+      .clamp(0.0, source.height - cropHeight)
+      .round();
+  final int width = cropWidth.round().clamp(1, source.width - left).toInt();
+  final int height = cropHeight.round().clamp(1, source.height - top).toInt();
+
+  img.Image cropped = img.copyCrop(
+    source,
+    x: left,
+    y: top,
+    width: width,
+    height: height,
+  );
+  if (axesAreRotated) {
+    cropped = img.copyRotate(cropped, angle: previewIsLandscape ? 90 : -90);
+  }
+
+  final Uint8List encoded = Uint8List.fromList(
+    img.encodeJpg(cropped, quality: 100),
+  );
+
+  return TransferableTypedData.fromList([encoded]);
 }
