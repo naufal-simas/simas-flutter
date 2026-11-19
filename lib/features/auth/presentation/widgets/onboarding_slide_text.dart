@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/features/auth/business/entities/onboarding_item.dart';
 

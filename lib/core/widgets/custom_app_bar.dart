@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:simas_mobile/core/widgets/app_logo.dart';
 
 class CustomAppBar extends StatelessWidget {
