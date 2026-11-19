@@ -3,7 +3,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Enum untuk semua key storage
 abstract final class StorageKeys {
-  // Tambahkan storage keys di sini sesuai kebutuhan fitur
+  /// Flag penanda apakah aplikasi baru di-install untuk pertama kalinya.
+  /// Di iOS, data Keychain tidak ikut terhapus saat app di-uninstall,
+  /// sehingga flag ini dipakai untuk mendeteksi reinstall dan membersihkan
+  /// sisa data Keychain.
+  static const String isFirstAppLaunch = 'is_first_app_launch';
 }
 
 /// Class utility untuk operasi SharedPreferences secara async.

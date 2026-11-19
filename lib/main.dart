@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:simas_mobile/app/bootstrap/app_bootstrap.dart';
 import 'package:simas_mobile/app/router/app_router.dart';
 import 'package:simas_mobile/app/theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
+  //WAJIB: pembersihan Keychain (iOS) harus selesai sebelum auth session
+  //membaca token dari storage.
+  await AppBootstrap.initialize();
+
   runApp(const ProviderScope(child: MyApp()));
 }
 
