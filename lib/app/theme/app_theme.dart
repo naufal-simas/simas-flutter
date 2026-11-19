@@ -3,7 +3,7 @@ import 'package:simas_mobile/app/theme/app_colors.dart';
 
 class AppTheme {
   static final lightTheme = ThemeData(
-    fontFamily: 'Plus Jakarta Sans',
+    fontFamily: 'Inter',
     brightness: Brightness.light,
     inputDecorationTheme: InputDecorationTheme(
       hintStyle: TextStyle(

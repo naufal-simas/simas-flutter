@@ -34,22 +34,22 @@ dependencies:
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  flutter_svg: ^2.3.0
+  cupertino_icons: ^2.0.0
+  flutter_svg: ^2.3.2
   carousel_slider: ^5.1.2
-  go_router: ^18.0.1
+  go_router: ^18.1.2
   flutter_riverpod: ^3.4.3
   form_builder_validators: ^11.3.0
-  shared_preferences: ^2.5.5
+  shared_preferences: ^2.5.6
   dio: ^5.11.1
-  flutter_secure_storage: ^11.1.0
+  flutter_secure_storage: ^11.2.0
   internet_connection_checker_plus: ^3.1.2
   fpdart: ^1.2.0
-  equatable: ^2.1.0
-  pinput: ^6.0.2
+  equatable: ^3.0.0
+  pinput: ^7.0.0
   google_sign_in: ^7.2.0
   camerawesome: ^2.5.0
-  image: ^4.10.1
+  image: ^4.12.0
   path_provider: ^2.1.6
   face_detection_tflite: ^6.10.1
 
@@ -92,49 +92,13 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
   fonts:
-    - family: Plus Jakarta Sans
+    - family: Inter
       fonts:
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-ExtraLight.ttf
-          weight: 200
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-ExtraLightItalic.ttf
-          weight: 200
+        - asset: assets/fonts/Inter/Inter-VariableFont_opsz,wght.ttf
+
+        - asset: assets/fonts/Inter/Inter-Italic-VariableFont_opsz,wght.ttf
           style: italic
 
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-Light.ttf
-          weight: 300
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-LightItalic.ttf
-          weight: 300
-          style: italic
-
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-Italic.ttf
-          weight: 400
-          style: italic
-
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-MediumItalic.ttf
-          weight: 500
-          style: italic
-
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-SemiBoldItalic.ttf
-          weight: 600
-          style: italic
-
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-BoldItalic.ttf
-          weight: 700
-          style: italic
-
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-ExtraBold.ttf
-          weight: 800
-        - asset: assets/fonts/Plus Jakarta Sans/PlusJakartaSans-ExtraBoldItalic.ttf
-          weight: 800
-          style: italic
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
