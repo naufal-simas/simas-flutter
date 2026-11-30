@@ -42,6 +42,7 @@ class _KycKtpPageState extends ConsumerState<KycKtpPage> {
 
     if (!loadSuccess) {
       // No image found, navigate back to scan
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Gagal memuat gambar KTP. Silakan scan ulang.'),
