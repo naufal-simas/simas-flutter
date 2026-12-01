@@ -7,10 +7,7 @@ import 'package:simas_mobile/features/auth/presentation/providers/login_form_pro
 import 'package:simas_mobile/features/auth/presentation/widgets/field_label.dart';
 
 class LoginForm extends ConsumerStatefulWidget {
-  const LoginForm({
-    super.key,
-    this.externalLoading = false,
-  });
+  const LoginForm({super.key, this.externalLoading = false});
 
   final bool externalLoading;
 
@@ -75,10 +72,9 @@ class _LoginFormState extends ConsumerState<LoginForm> {
           const SizedBox(height: 5),
 
           Text(
-            'Gunakan nomor dan email aktif yang dapat Anda daftarkan',
+            'Gunakan email aktif dan nomor WhatsApp yang Anda daftarkan',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
 
@@ -117,7 +113,6 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             'Masukkan kata sandi (min. 8 karakter)',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
 
@@ -161,7 +156,6 @@ class _LoginFormState extends ConsumerState<LoginForm> {
                   color: AppColors.textGrayField,
                   decoration: TextDecoration.underline,
                   decorationColor: AppColors.textGrayField,
-                  letterSpacing: 0,
                 ),
               ),
             ),

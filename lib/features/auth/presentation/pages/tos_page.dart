@@ -72,7 +72,6 @@ class _TosPageState extends State<TosPage> with SingleTickerProviderStateMixin {
         title: const AppLogo(darkIcon: true),
         centerTitle: true,
         surfaceTintColor: AppColors.secondaryBlue,
-        elevation: 0,
         animateColor: true,
       ),
       body: SingleChildScrollView(
@@ -88,10 +87,9 @@ class _TosPageState extends State<TosPage> with SingleTickerProviderStateMixin {
               children: [
                 const SizedBox(height: 20),
                 Text(
-                  'Syarat dan Ketentuan Penggunaan Aplikasi SIMAS Mobile',
-                  style: Theme.of(context).textTheme.titleLarge
+                  'Syarat Ketentuan dan Kebijakan Privasi',
+                  style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.bold),
-                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 _buildTosContent(context),
@@ -119,7 +117,9 @@ class _TosPageState extends State<TosPage> with SingleTickerProviderStateMixin {
                 width: isAboveMedium ? 500 : double.infinity,
                 height: 45,
                 child: ElevatedButton(
-                  onPressed: _hasEverReachedBottom ? () => context.pop(true) : null,
+                  onPressed: _hasEverReachedBottom
+                      ? () => context.pop(true)
+                      : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,

@@ -56,11 +56,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
 
       // Call login with Google usecase
-      final result = await ref.read(loginSsoFormProvider.notifier).loginWithGoogle(
-        googleToken: idToken,
-        googleName: googleAccount.displayName ?? '',
-        googleEmail: googleAccount.email,
-      );
+      final result = await ref
+          .read(loginSsoFormProvider.notifier)
+          .loginWithGoogle(
+            googleToken: idToken,
+            googleName: googleAccount.displayName ?? '',
+            googleEmail: googleAccount.email,
+          );
 
       if (!mounted) return;
 
@@ -141,36 +143,60 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final isLoading = loginSsoState.isGoogleSigningIn || _isGoogleSigningIn;
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: AppLogo(darkIcon: true),
+        title: AppLogo(darkIcon: false),
         centerTitle: true,
-        surfaceTintColor: AppColors.secondaryBlue,
-        elevation: 0,
-        animateColor: true,
+        backgroundColor: AppColors.primary,
+        scrolledUnderElevation: 0,
+        leading: const BackButton(color: Colors.white),
       ),
       body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Masuk',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.only(top: 24),
+              decoration: BoxDecoration(color: AppColors.primary),
+              child: Column(
+                children: [
+                  Text(
+                    'Masuk',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Masuk ke akun SIMAS Anda untuk melanjutkan',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w400,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 25),
+                  Container(
+                    height: 25,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(8),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                'Masuk ke akun SIMAS Anda untuk melanjutkan.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 16.0,
+                right: 16.0,
+                bottom: 24.0,
               ),
-              const SizedBox(height: 50),
-              Center(
+              child: Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     maxWidth: isAboveMedium ? 500 : double.infinity,
@@ -185,7 +211,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         width: double.infinity,
                         height: 45,
                         child: OutlinedButton.icon(
-                          onPressed: isLoading || loginFormState.isLoading ? null : _handleGoogleSignIn,
+                          onPressed: isLoading || loginFormState.isLoading
+                              ? null
+                              : _handleGoogleSignIn,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: theme.colorScheme.onSurface,
                             shape: RoundedRectangleBorder(
@@ -237,7 +265,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                       ? AppColors.textGray
                                       : AppColors.primary,
                                   decoration: TextDecoration.underline,
-                                  decorationColor: isLoading || loginFormState.isLoading
+                                  decorationColor:
+                                      isLoading || loginFormState.isLoading
                                       ? AppColors.textGray
                                       : AppColors.primary,
                                 ),
@@ -250,8 +279,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

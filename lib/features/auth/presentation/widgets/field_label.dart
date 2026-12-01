@@ -14,7 +14,7 @@ class FieldLabel extends StatelessWidget {
     return RichText(
       text: TextSpan(
         style: theme.textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w400,
         ),
         children: [
           TextSpan(text: label),

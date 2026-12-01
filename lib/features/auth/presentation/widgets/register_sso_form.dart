@@ -91,7 +91,6 @@ class _RegisterSsoFormState extends State<RegisterSsoForm> {
             'Masukkan nama orang tua/wali sesuai ID card.',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
           const SizedBox(height: 10),
@@ -113,7 +112,6 @@ class _RegisterSsoFormState extends State<RegisterSsoForm> {
             'Gunakan email yang dapat Anda akses',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
           const SizedBox(height: 10),
@@ -146,7 +144,6 @@ class _RegisterSsoFormState extends State<RegisterSsoForm> {
             'Gunakan nomor aktif yang dapat Anda akses',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
           const SizedBox(height: 10),
@@ -199,14 +196,14 @@ class _RegisterSsoFormState extends State<RegisterSsoForm> {
                       'Syarat dan Kebijakan',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
+                        color: AppColors.zinc600,
                       ),
                     ),
                     const SizedBox(height: 2),
                     RichText(
                       text: TextSpan(
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: AppColors.textGray,
-                          letterSpacing: 0,
+                          color: AppColors.zinc600,
                         ),
                         children: [
                           TextSpan(
@@ -216,14 +213,34 @@ class _RegisterSsoFormState extends State<RegisterSsoForm> {
                             text: 'Syarat & Ketentuan',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: isLoading ? AppColors.textGray : AppColors.primary,
+                              color: isLoading
+                                  ? AppColors.textGrayField
+                                  : AppColors.zinc600,
                               decoration: TextDecoration.underline,
-                              decorationColor: isLoading ? AppColors.textGray : AppColors.primary,
+                              decorationColor: isLoading
+                                  ? AppColors.textGrayField
+                                  : AppColors.zinc600,
+                            ),
+                            recognizer: isLoading ? null : _termsRecognizer,
+                          ),
+                          TextSpan(text: ' serta '),
+                          TextSpan(
+                            text: 'Kebijakan Privasi',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: isLoading
+                                  ? AppColors.textGrayField
+                                  : AppColors.zinc600,
+                              decoration: TextDecoration.underline,
+                              decorationColor: isLoading
+                                  ? AppColors.textGrayField
+                                  : AppColors.zinc600,
                             ),
                             recognizer: isLoading ? null : _termsRecognizer,
                           ),
                           TextSpan(
-                            text: ' serta Kebijakan Privasi SIMAS untuk pemrosesan data identitas Anda.',
+                            text:
+                                ' SIMAS untuk pemrosesan data identitas Anda.',
                           ),
                         ],
                       ),

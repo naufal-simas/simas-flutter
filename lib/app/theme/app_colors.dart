@@ -28,6 +28,22 @@ abstract final class AppColors {
   static const Color graySecondary = Color(0xFFD9D9D9);
   static const Color grayTertiary = Color(0xFFEAEAEB);
 
+  // ─── Zinc ───────────────────────────────────────────────
+  static const Color zinc50 = Color(0xFFFAFAFA);
+  static const Color zinc100 = Color(0xFFF4F4F5);
+  static const Color zinc200 = Color(0xFFE4E4E7);
+  static const Color zinc300 = Color(0xFFD4D4D8);
+  static const Color zinc400 = Color(0xFFA1A1AA);
+  static const Color zinc500 = Color(0xFF71717A);
+  static const Color zinc600 = Color(0xFF52525B);
+  static const Color zinc700 = Color(0xFF3F3F46);
+  static const Color zinc800 = Color(0xFF27272A);
+  static const Color zinc900 = Color(0xFF18181B);
+  static const Color zinc950 = Color(0xFF09090B);
+
+  // ─── Green ───────────────────────────────────────────────
+  static const Color green600 = Color(0xFF12A150);
+
   // ─── Success ───────────────────────────────────────────────
   static const Color successMain = Color(0xFF059669);
   static const Color successBackground = Color(0xFFE6F7F0);
@@ -37,6 +53,10 @@ abstract final class AppColors {
   static const Color errorMain = Color(0xFFD64545);
   static const Color errorBackground = Color(0xFFFCECEC);
   static const Color errorText = Color(0xFFFF383C);
+
+  // ─── Warning ─────────────────────────────────────────────────
+  static const Color warningBackground = Color(0xFFFEF3C7);
+  static const Color warningText = Color(0xFF92400E);
 
   /// Error/Main 2 — 15% opacity
   static const Color errorMain2 = Color(0x26FF383C);

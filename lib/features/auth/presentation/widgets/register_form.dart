@@ -7,6 +7,7 @@ import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/otp_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/providers/register_form_provider.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/field_label.dart';
+import 'package:simas_mobile/features/auth/presentation/widgets/password_requirement_list.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/phone_form_field.dart';
 
 class RegisterForm extends ConsumerStatefulWidget {
@@ -26,6 +27,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
   bool _obscurePassword = true;
   bool _obscureConfirmation = true;
   bool _acceptedTerms = false;
+  bool _passwordTouched = false;
 
   late final TapGestureRecognizer _termsRecognizer;
 
@@ -56,7 +58,9 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
       // Format phone number: remove dashes and prepend country code
       final phoneNumber = '62${_phoneController.text.replaceAll('-', '')}';
 
-      final success = await ref.read(registerFormProvider.notifier).register(
+      final success = await ref
+          .read(registerFormProvider.notifier)
+          .register(
             namaLengkap: _nameController.text.trim(),
             email: _emailController.text.trim().toLowerCase(),
             noWhatsapp: phoneNumber,
@@ -81,6 +85,9 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           context.push('/otp-register-email');
         }
       }
+    } else {
+      // An empty password has no error text; let the checklist show it.
+      setState(() => _passwordTouched = true);
     }
   }
 
@@ -114,7 +121,6 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             'Masukkan nama orang tua/wali sesuai ID card.',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
           const SizedBox(height: 10),
@@ -139,7 +145,6 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             'Gunakan email yang dapat Anda akses',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
           const SizedBox(height: 10),
@@ -162,10 +167,9 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
           FieldLabel(label: 'Nomor WhatsApp', required: true),
           const SizedBox(height: 5),
           Text(
-            'Gunakan nomor aktif yang dapat Anda akses',
+            'Gunakan nomor aktif yang dapat diakses',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
           const SizedBox(height: 10),
@@ -183,7 +187,6 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             'Masukkan kata sandi (min. 8 karakter)',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
           const SizedBox(height: 10),
@@ -206,10 +209,24 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                 ),
               ),
             ),
+            // The checklist below is the error indicator; the field only
+            // keeps its red border, so the error text is hidden.
+            errorBuilder: (context, errorText) => const SizedBox.shrink(),
+            onChanged: (_) {
+              if (!_passwordTouched) setState(() => _passwordTouched = true);
+            },
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
-              FormBuilderValidators.password(),
+              PasswordRequirement.validate,
             ]),
+          ),
+          const SizedBox(height: 4),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _passwordController,
+            builder: (context, value, _) => PasswordRequirementList(
+              password: value.text,
+              touched: _passwordTouched,
+            ),
           ),
 
           const SizedBox(height: 25),
@@ -220,7 +237,6 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             'Masukkan ulang kata sandi',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
-              letterSpacing: 0,
             ),
           ),
           const SizedBox(height: 10),
@@ -272,18 +288,22 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                     width: 1.5,
                   ),
 
-                  onChanged: formState.isLoading ? null : (value) async {
-                    if (_acceptedTerms == true) {
-                      setState(() => _acceptedTerms = false);
-                      return;
-                    }
+                  onChanged: formState.isLoading
+                      ? null
+                      : (value) async {
+                          if (_acceptedTerms == true) {
+                            setState(() => _acceptedTerms = false);
+                            return;
+                          }
 
-                    final result = await context.push<bool?>('/tos?return_agreement=true');
+                          final result = await context.push<bool?>(
+                            '/tos?return_agreement=true',
+                          );
 
-                    if (result == true) {
-                      setState(() => _acceptedTerms = true);
-                    }
-                  },
+                          if (result == true) {
+                            setState(() => _acceptedTerms = true);
+                          }
+                        },
                 ),
               ),
               const SizedBox(width: 10),
@@ -294,6 +314,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                     Text(
                       'Syarat dan Kebijakan',
                       style: theme.textTheme.bodyMedium?.copyWith(
+                        color: AppColors.zinc600,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -301,8 +322,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                     RichText(
                       text: TextSpan(
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: AppColors.textGray,
-                          letterSpacing: 0,
+                          color: AppColors.zinc600,
                         ),
                         children: [
                           const TextSpan(
@@ -312,14 +332,38 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                             text: 'Syarat & Ketentuan',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: formState.isLoading ? AppColors.textGray : AppColors.primary,
+                              color: formState.isLoading
+                                  ? AppColors.textGrayField
+                                  : AppColors.zinc600,
                               decoration: TextDecoration.underline,
-                              decorationColor: formState.isLoading ? AppColors.textGray : AppColors.primary,
+                              decorationColor: formState.isLoading
+                                  ? AppColors.textGrayField
+                                  : AppColors.zinc600,
                             ),
-                            recognizer: formState.isLoading ? null : _termsRecognizer,
+                            recognizer: formState.isLoading
+                                ? null
+                                : _termsRecognizer,
+                          ),
+                          const TextSpan(text: ' serta '),
+                          TextSpan(
+                            text: 'Kebijakan Privasi',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: formState.isLoading
+                                  ? AppColors.textGrayField
+                                  : AppColors.zinc600,
+                              decoration: TextDecoration.underline,
+                              decorationColor: formState.isLoading
+                                  ? AppColors.textGrayField
+                                  : AppColors.zinc600,
+                            ),
+                            recognizer: formState.isLoading
+                                ? null
+                                : _termsRecognizer,
                           ),
                           const TextSpan(
-                            text: ' serta Kebijakan Privasi SIMAS untuk pemrosesan data identitas Anda.',
+                            text:
+                                ' SIMAS untuk pemrosesan data identitas Anda.',
                           ),
                         ],
                       ),
@@ -358,7 +402,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text('Lanjutkan'),
+                  : const Text('Daftar'),
             ),
           ),
         ],

@@ -17,26 +17,41 @@ class OtpForm extends ConsumerStatefulWidget {
 
 class _OtpFormState extends ConsumerState<OtpForm> {
   final _pinController = TextEditingController();
+  final _pinFocusNode = FocusNode();
 
   late final TapGestureRecognizer _resendOtpRecognizer;
 
   // Flag to track if resend link is enabled
   bool _canResend = false;
 
+  // Pin fields switch from the idle border to the stronger border once the
+  // input has been tapped (focused) for the first time.
+  bool _hasPinFocused = false;
+
   @override
   void initState() {
     super.initState();
 
-    _resendOtpRecognizer = TapGestureRecognizer()
-      ..onTap = _onResendOtp;
+    _resendOtpRecognizer = TapGestureRecognizer()..onTap = _onResendOtp;
+
+    _pinFocusNode.addListener(_onPinFocusChange);
   }
 
   @override
   void dispose() {
     _pinController.dispose();
+    _pinFocusNode
+      ..removeListener(_onPinFocusChange)
+      ..dispose();
     _resendOtpRecognizer.dispose();
 
     super.dispose();
+  }
+
+  void _onPinFocusChange() {
+    if (_pinFocusNode.hasFocus && !_hasPinFocused) {
+      setState(() => _hasPinFocused = true);
+    }
   }
 
   final defaultPinTheme = PinTheme(
@@ -44,15 +59,50 @@ class _OtpFormState extends ConsumerState<OtpForm> {
     height: 40,
     textStyle: const TextStyle(
       fontSize: 18,
-      color: AppColors.dark,
+      color: Colors.black,
       fontWeight: FontWeight.w700,
     ),
     decoration: BoxDecoration(
-      border: Border.all(color: AppColors.buttonGrayBorder),
+      border: Border.all(color: AppColors.zinc200),
       borderRadius: BorderRadius.circular(12),
       color: Colors.white,
+      boxShadow: const [
+        BoxShadow(color: Color(0x0F000000), blurRadius: 1),
+        BoxShadow(
+          color: Color(0x0F000000),
+          offset: Offset(0, 1),
+          blurRadius: 2,
+        ),
+        BoxShadow(
+          color: Color(0x0A000000),
+          offset: Offset(0, 2),
+          blurRadius: 4,
+        ),
+      ],
     ),
   );
+
+  /// Non-active fields after the input has been tapped.
+  late final activatedPinTheme = defaultPinTheme.copyBorderWith(
+    border: Border.all(color: AppColors.zinc400),
+  );
+
+  /// Gap between pin fields, with a short dash between the 3rd and 4th.
+  Widget _buildPinSeparator(int index) {
+    if (index != 2) return const SizedBox(width: 8);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Container(
+        width: 6,
+        height: 1,
+        decoration: BoxDecoration(
+          color: AppColors.zinc400,
+          borderRadius: BorderRadius.circular(1),
+        ),
+      ),
+    );
+  }
 
   void _onResendOtp() async {
     await ref.read(otpFormProvider.notifier).resendOtp();
@@ -112,116 +162,74 @@ class _OtpFormState extends ConsumerState<OtpForm> {
       }
     });
 
+    final canResend = _canResend && !formState.isLoading;
+    final timerStyle = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w600,
+      color: Colors.black,
+    );
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.gray),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-          child: Column(
-            children: [
-              Text(
-                maskedEmail.isNotEmpty
-                    ? 'Kode dikirim ke $maskedEmail'
-                    : 'Memuat email...',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.buttonGreyText,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              Pinput(
-                controller: _pinController,
-                enabled: !formState.isLoading,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                keyboardType: TextInputType.visiblePassword,
-                length: 6,
-                inputFormatters: [
-                  UpperCaseTextFormatter(),
-                  FilteringTextInputFormatter.allow(RegExp(r'[A-Z0-9]')),
-                ],
-                textCapitalization: TextCapitalization.characters,
-                defaultPinTheme: defaultPinTheme,
-                focusedPinTheme: defaultPinTheme.copyDecorationWith(
-                  border: Border.all(color: AppColors.primary, width: 2),
-                ),
-                errorPinTheme: defaultPinTheme.copyDecorationWith(
-                  border: Border.all(color: AppColors.errorMain, width: 2),
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              RichText(
-                text: TextSpan(
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.buttonGreyText,
-                  ),
-                  children: [
-                    const TextSpan(text: 'Belum dapat kode? '),
-                    TextSpan(
-                      text: 'Kirim Ulang',
-                      style: TextStyle(
-                        color: _canResend && !formState.isLoading
-                            ? AppColors.primary
-                            : AppColors.buttonGreyText,
-                        decorationColor: _canResend && !formState.isLoading
-                            ? AppColors.primary
-                            : AppColors.buttonGreyText,
-                        decoration: TextDecoration.underline,
-                      ),
-                      recognizer: _canResend && !formState.isLoading ? _resendOtpRecognizer : null,
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.hourglass_top,
-                    size: 16,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Kode berlaku selama ',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  CountdownTimer(
-                    key: ValueKey('countdown_${formState.resendCount}'),
-                    seconds: formState.expiresIn ?? 300,
-                    threshold:
-                        120, // Trigger onThreshold saat timer <= 120 detik
-                    onThreshold: () {
-                      // Aktifkan opsi Kirim Ulang saat timer < 120 detik
-                      setState(() {
-                        _canResend = true;
-                      });
-                    },
-                    textStyle: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+        Text(
+          maskedEmail.isNotEmpty
+              ? 'Kode dikirim ke $maskedEmail'
+              : 'Memuat email...',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w400,
+            color: AppColors.zinc600,
           ),
         ),
 
-        const SizedBox(height: 35),
+        const SizedBox(height: 31),
+
+        Pinput(
+          controller: _pinController,
+          focusNode: _pinFocusNode,
+          enabled: !formState.isLoading,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          keyboardType: TextInputType.visiblePassword,
+          length: 6,
+          inputFormatters: [
+            UpperCaseTextFormatter(),
+            FilteringTextInputFormatter.allow(RegExp(r'[A-Z0-9]')),
+          ],
+          textCapitalization: TextCapitalization.characters,
+          defaultPinTheme: _hasPinFocused ? activatedPinTheme : defaultPinTheme,
+          focusedPinTheme: defaultPinTheme.copyDecorationWith(
+            border: Border.all(color: AppColors.primary, width: 2),
+          ),
+          errorPinTheme: defaultPinTheme.copyDecorationWith(
+            border: Border.all(color: AppColors.errorMain, width: 2),
+          ),
+          separatorBuilder: _buildPinSeparator,
+        ),
+
+        const SizedBox(height: 24),
+
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Icon(Icons.hourglass_top, size: 16, color: AppColors.primary),
+            const SizedBox(width: 4),
+            Text('Kode berlaku selama ', style: timerStyle),
+            CountdownTimer(
+              key: ValueKey('countdown_${formState.resendCount}'),
+              seconds: formState.expiresIn ?? 300,
+              threshold: 120, // Trigger onThreshold saat timer <= 120 detik
+              onThreshold: () {
+                // Aktifkan opsi Kirim Ulang saat timer < 120 detik
+                setState(() {
+                  _canResend = true;
+                });
+              },
+              textStyle: timerStyle,
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 31),
 
         SizedBox(
           width: double.infinity,
@@ -233,10 +241,13 @@ class _OtpFormState extends ConsumerState<OtpForm> {
               foregroundColor: Colors.white,
               disabledBackgroundColor: AppColors.buttonFill,
               disabledForegroundColor: AppColors.buttonGreyText,
+              elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
-              textStyle: theme.textTheme.labelLarge,
+              textStyle: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             child: formState.isLoading
                 ? const SizedBox(
@@ -248,6 +259,29 @@ class _OtpFormState extends ConsumerState<OtpForm> {
                     ),
                   )
                 : const Text('Verifikasi'),
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        RichText(
+          textAlign: TextAlign.center,
+          text: TextSpan(
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w500,
+              color: AppColors.zinc600,
+            ),
+            children: [
+              const TextSpan(text: 'Belum dapat kode? '),
+              TextSpan(
+                text: 'Kirim Ulang',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: canResend ? Colors.black : AppColors.zinc400,
+                ),
+                recognizer: canResend ? _resendOtpRecognizer : null,
+              ),
+            ],
           ),
         ),
       ],
