@@ -37,7 +37,6 @@ class OnboardingSlideText extends StatelessWidget {
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: AppColors.textGray,
-                letterSpacing: 0,
               ),
             ),
           ],

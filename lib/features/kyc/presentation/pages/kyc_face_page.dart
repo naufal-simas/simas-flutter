@@ -764,7 +764,6 @@ class _LivenessInstructionPillState extends State<_LivenessInstructionPill>
             style: theme.textTheme.labelLarge?.copyWith(
               color: AppColors.errorMain,
               fontWeight: FontWeight.w600,
-              letterSpacing: 0,
             ),
           ),
         ),
@@ -793,7 +792,6 @@ class _LivenessInstructionPillState extends State<_LivenessInstructionPill>
             style: theme.textTheme.labelLarge?.copyWith(
               color: AppColors.successMain,
               fontWeight: FontWeight.w600,
-              letterSpacing: 0,
             ),
           ),
         ),
@@ -829,7 +827,6 @@ class _LivenessInstructionPillState extends State<_LivenessInstructionPill>
             style: theme.textTheme.labelLarge?.copyWith(
               color: AppColors.textGray,
               fontWeight: FontWeight.w600,
-              letterSpacing: 0,
             ),
           ),
         ),

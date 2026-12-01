@@ -47,7 +47,6 @@ class OnboardingKycPage extends StatelessWidget {
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w400,
                     color: AppColors.textGray,
-                    letterSpacing: 0,
                   ),
                 ),
                 const SizedBox(height: 40),
@@ -55,7 +54,6 @@ class OnboardingKycPage extends StatelessWidget {
                   'Siapkan beberapa hal berikut sebelum memulai:',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w500,
-                    letterSpacing: 0,
                   ),
                 ),
                 const SizedBox(height: 10),

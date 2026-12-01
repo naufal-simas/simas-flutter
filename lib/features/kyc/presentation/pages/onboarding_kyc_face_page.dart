@@ -47,7 +47,6 @@ class OnboardingKycFacePage extends StatelessWidget {
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w400,
                     color: AppColors.textGray,
-                    letterSpacing: 0,
                   ),
                 ),
                 const SizedBox(height: 16),
