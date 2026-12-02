@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
+import 'package:simas_mobile/core/widgets/select_bottom_sheet_field.dart';
 import 'package:simas_mobile/features/auth/presentation/widgets/field_label.dart';
 import 'package:simas_mobile/features/kyc/business/entities/ktp_form_entity.dart';
 import 'package:simas_mobile/features/kyc/business/entities/wilayah_entity.dart';
@@ -30,7 +31,6 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
   final _nameController = TextEditingController();
   final _tempatLahirController = TextEditingController();
   final _tanggalLahirController = TextEditingController();
-  final _pekerjaanController = TextEditingController();
   final _alamatController = TextEditingController();
   final _rtController = TextEditingController();
   final _rwController = TextEditingController();
@@ -38,19 +38,20 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
 
   DateTime? _selectedDate;
 
-  // Dropdown values - Static
+  // Picker values - Static
   String? _selectedGender;
   String? _selectedReligion;
   String? _selectedMaritalStatus;
   String? _selectedCitizenship;
+  String? _selectedOccupation;
 
-  // Dropdown values - Dynamic (Wilayah)
+  // Picker values - Dynamic (Wilayah)
   String? _selectedProvinceCode;
   String? _selectedRegencyCode;
   String? _selectedDistrictCode;
   String? _selectedVillageCode;
 
-  // Lists for dynamic dropdowns
+  // Lists for dynamic pickers
   List<WilayahEntity> _provinces = [];
   List<WilayahEntity> _regencies = [];
   List<WilayahEntity> _districts = [];
@@ -66,7 +67,7 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
   /// Di-set false saat user berinteraksi dengan dropdown wilayah
   bool _isOcrSelectionActive = false;
 
-  // Static dropdown options
+  // Static picker options
   final List<String> _genders = ['LAKI-LAKI', 'PEREMPUAN'];
   final List<String> _religions = [
     'ISLAM',
@@ -83,6 +84,116 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
     'CERAI MATI',
   ];
   final List<String> _citizenships = ['WNI', 'WNA'];
+  final List<String> _occupations = [
+    'BELUM/TIDAK BEKERJA',
+    'MENGURUS RUMAH TANGGA',
+    'PELAJAR/MAHASISWA',
+    'PENSIUNAN',
+    'APARATUR SIPIL NEGARA (ASN)',
+    'TENTARA NASIONAL INDONESIA (TNI)',
+    'KEPOLISIAN RI (POLRI)',
+    'PERDAGANGAN',
+    'PETANI/PEKEBUN',
+    'PETERNAK',
+    'NELAYAN/PERIKANAN',
+    'INDUSTRI',
+    'KONSTRUKSI',
+    'TRANSPORTASI',
+    'KARYAWAN SWASTA',
+    'KARYAWAN BUMN',
+    'KARYAWAN BUMD',
+    'KARYAWAN HONORER',
+    'BURUH HARIAN LEPAS',
+    'BURUH TANI/PERKEBUNAN',
+    'BURUH NELAYAN/PERIKANAN',
+    'BURUH PETERNAKAN',
+    'PEMBANTU RUMAH TANGGA',
+    'TUKANG CUKUR',
+    'TUKANG LISTRIK',
+    'TUKANG BATU',
+    'TUKANG KAYU',
+    'TUKANG SOL SEPATU',
+    'TUKANG LAS/PANDAI BESI',
+    'TUKANG JAHIT',
+    'TUKANG GIGI',
+    'PENATA RIAS',
+    'PENATA BUSANA',
+    'PENATA RAMBUT',
+    'MEKANIK',
+    'SENIMAN',
+    'TABIB',
+    'PARAJI',
+    'PERANCANG BUSANA',
+    'PENERJEMAH',
+    'IMAM MASJID',
+    'PENDETA',
+    'PASTOR',
+    'WARTAWAN',
+    'USTADZ/MUBALIGH',
+    'JURU MASAK',
+    'PROMOTOR ACARA',
+    'ANGGOTA DPR-RI',
+    'ANGGOTA DPD',
+    'ANGGOTA BPK',
+    'PRESIDEN',
+    'WAKIL PRESIDEN',
+    'ANGGOTA MAHKAMAH KONSTITUSI',
+    'ANGGOTA KABINET/KEMENTERIAN',
+    'DUTA BESAR/KEPALA PERWAKILAN',
+    'GUBERNUR',
+    'WAKIL GUBERNUR',
+    'BUPATI',
+    'WAKIL BUPATI',
+    'WALIKOTA',
+    'WAKIL WALIKOTA',
+    'ANGGOTA DPRD PROVINSI',
+    'ANGGOTA DPRD KAB/KOTA',
+    'DOSEN',
+    'GURU',
+    'PILOT',
+    'PENGACARA',
+    'NOTARIS',
+    'ARSITEK',
+    'AKUNTAN',
+    'KONSULTAN',
+    'DOKTER',
+    'BIDAN',
+    'PERAWAT',
+    'APOTEKER',
+    'PSIKIATER/PSIKOLOG',
+    'PENYIAR TELEVISI',
+    'PENYIAR RADIO',
+    'PELAUT',
+    'PENELITI',
+    'SOPIR',
+    'PIALANG',
+    'PARANORMAL',
+    'PEDAGANG',
+    'PERANGKAT DESA',
+    'KEPALA DESA',
+    'BIARAWATI',
+    'WIRASWASTA',
+    'ANGGOTA LEMBAGA TINGGI LAINNYA',
+    'ARTIS',
+    'ATLET',
+    'CHEF',
+    'MANAJER',
+    'TENAGA TATA USAHA',
+    'OPERATOR',
+    'PEKERJA PENGOLAHAN, KERAJINAN',
+    'TEKNISI',
+    'ASISTEN AHLI',
+    'LAINNYA',
+    'GEMBALA',
+    'USKUP',
+    'BIARAWAN',
+    'PANDITA',
+    'PINANDITA',
+    'BHIKKHU',
+    'XUESHI',
+    'WENSHI',
+    'JIAOSHENG',
+  ];
 
   @override
   void initState() {
@@ -114,7 +225,6 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
     _nameController.dispose();
     _tempatLahirController.dispose();
     _tanggalLahirController.dispose();
-    _pekerjaanController.dispose();
     _alamatController.dispose();
     _rtController.dispose();
     _rwController.dispose();
@@ -135,7 +245,6 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
     _alamatController.text = data['alamat'] ?? '';
     _rtController.text = data['rt'] ?? '';
     _rwController.text = data['rw'] ?? '';
-    _pekerjaanController.text = data['pekerjaan'] ?? '';
 
     // Parse tanggal lahir (format: "30-10-2002")
     final tglLahir = data['tanggal_lahir']?.toString();
@@ -162,6 +271,9 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
     _selectedReligion = _normalizeOption(data['agama'], _religions);
     _selectedMaritalStatus = _normalizeOption(data['status_perkawinan'], _maritalStatuses);
     _selectedCitizenship = _normalizeOption(data['kewarganegaraan'], _citizenships);
+    // Exact match only: a partial match would guess, e.g. OCR "BURUH" would
+    // pick "BURUH HARIAN LEPAS". Leave it empty for the user instead.
+    _selectedOccupation = _matchExactOption(data['pekerjaan'], _occupations);
 
     // Trigger rebuild to show dropdown values
     setState(() {});
@@ -188,6 +300,24 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
 
     return null;
   }
+
+  /// Returns the option equal to [value] after trimming and uppercasing it,
+  /// or null when there is no exact match.
+  String? _matchExactOption(Object? value, List<String> options) {
+    final normalized = value?.toString().trim().toUpperCase();
+    if (normalized == null || normalized.isEmpty) return null;
+    return options.contains(normalized) ? normalized : null;
+  }
+
+  /// Options for a fixed list where the stored value is the label itself.
+  List<SelectOption> _toOptions(List<String> values) => [
+    for (final value in values) SelectOption(value: value, label: value),
+  ];
+
+  /// Options for a wilayah list, storing the code and showing the name.
+  List<SelectOption> _wilayahOptions(List<WilayahEntity> items) => [
+    for (final item in items) SelectOption(value: item.code, label: item.name),
+  ];
 
   /// Load provinces from API
   Future<void> _loadProvinces() async {
@@ -528,6 +658,7 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
           _selectedReligion == null ||
           _selectedMaritalStatus == null ||
           _selectedCitizenship == null ||
+          _selectedOccupation == null ||
           _selectedProvinceCode == null ||
           _selectedRegencyCode == null ||
           _selectedDistrictCode == null ||
@@ -544,7 +675,7 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
         jenisKelamin: _selectedGender!,
         agama: _selectedReligion!,
         statusPerkawinan: _selectedMaritalStatus!,
-        pekerjaan: _pekerjaanController.text,
+        pekerjaan: _selectedOccupation!,
         kewarganegaraan: _selectedCitizenship!,
         alamat: _alamatController.text,
         rt: _rtController.text,
@@ -586,7 +717,7 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Nama Lengkap
           FieldLabel(label: 'Nama Lengkap', required: true),
@@ -603,7 +734,7 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Tempat Lahir
           FieldLabel(label: 'Tempat Lahir', required: true),
@@ -618,7 +749,7 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Tanggal Lahir
           FieldLabel(label: 'Tanggal Lahir', required: true),
@@ -644,110 +775,87 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
             ),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Jenis Kelamin
           FieldLabel(label: 'Jenis Kelamin', required: true),
           const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedGender,
-            decoration: const InputDecoration(hintText: 'Pilih Jenis Kelamin'),
-            items: _genders.map((String value) {
-              return DropdownMenuItem<String>(value: value, child: Text(value));
-            }).toList(),
-            onChanged: (String? newValue) {
-              setState(() {
-                _selectedGender = newValue;
-              });
-            },
+          SelectBottomSheetField(
+            title: 'Jenis Kelamin',
+            hintText: 'Pilih Jenis Kelamin',
+            value: _selectedGender,
+            options: _toOptions(_genders),
+            onChanged: (value) => setState(() => _selectedGender = value),
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Agama
           FieldLabel(label: 'Agama', required: true),
           const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedReligion,
-            decoration: const InputDecoration(hintText: 'Pilih Agama'),
-            items: _religions.map((String value) {
-              return DropdownMenuItem<String>(value: value, child: Text(value));
-            }).toList(),
-            onChanged: (String? newValue) {
-              setState(() {
-                _selectedReligion = newValue;
-              });
-            },
+          SelectBottomSheetField(
+            title: 'Agama',
+            hintText: 'Pilih Agama',
+            value: _selectedReligion,
+            options: _toOptions(_religions),
+            onChanged: (value) => setState(() => _selectedReligion = value),
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Status Perkawinan
           FieldLabel(label: 'Status Perkawinan', required: true),
           const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedMaritalStatus,
-            decoration: const InputDecoration(
-              hintText: 'Pilih Status Perkawinan',
-            ),
-            items: _maritalStatuses.map((String value) {
-              return DropdownMenuItem<String>(value: value, child: Text(value));
-            }).toList(),
-            onChanged: (String? newValue) {
-              setState(() {
-                _selectedMaritalStatus = newValue;
-              });
-            },
+          SelectBottomSheetField(
+            title: 'Status Perkawinan',
+            hintText: 'Pilih Status Perkawinan',
+            value: _selectedMaritalStatus,
+            options: _toOptions(_maritalStatuses),
+            onChanged: (value) => setState(() => _selectedMaritalStatus = value),
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Pekerjaan
           FieldLabel(label: 'Pekerjaan', required: true),
           const SizedBox(height: 4),
-          TextFormField(
-            controller: _pekerjaanController,
-            textCapitalization: TextCapitalization.characters,
-            autovalidateMode: AutovalidateMode.onUserInteraction,
-            decoration: const InputDecoration(hintText: 'Isi Pekerjaan...'),
+          SelectBottomSheetField(
+            title: 'Pekerjaan',
+            hintText: 'Pilih Pekerjaan',
+            value: _selectedOccupation,
+            options: _toOptions(_occupations),
+            onChanged: (value) => setState(() => _selectedOccupation = value),
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Kewarganegaraan
           FieldLabel(label: 'Kewarganegaraan', required: true),
           const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedCitizenship,
-            decoration: const InputDecoration(
-              hintText: 'Pilih Kewarganegaraan',
-            ),
-            items: _citizenships.map((String value) {
-              return DropdownMenuItem<String>(value: value, child: Text(value));
-            }).toList(),
-            onChanged: (String? newValue) {
-              setState(() {
-                _selectedCitizenship = newValue;
-              });
-            },
+          SelectBottomSheetField(
+            title: 'Kewarganegaraan',
+            hintText: 'Pilih Kewarganegaraan',
+            value: _selectedCitizenship,
+            options: _toOptions(_citizenships),
+            onChanged: (value) => setState(() => _selectedCitizenship = value),
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Alamat
           FieldLabel(label: 'Alamat', required: true),
@@ -763,7 +871,7 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // RT and RW Row
           Row(
@@ -819,105 +927,75 @@ class _KycKtpFormState extends ConsumerState<KycKtpForm> {
             ],
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Provinsi
           FieldLabel(label: 'Provinsi', required: true),
           const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedProvinceCode,
-            isExpanded: true,
-            decoration: InputDecoration(
-              hintText: _isLoadingProvinces ? 'Memuat...' : 'Pilih Provinsi',
-            ),
-            items: _provinces.map((WilayahEntity value) {
-              return DropdownMenuItem<String>(
-                value: value.code,
-                child: Text(value.name, overflow: TextOverflow.ellipsis, maxLines: 1),
-              );
-            }).toList(),
-            onChanged: _isLoadingProvinces ? null : _onProvinceChanged,
+          SelectBottomSheetField(
+            title: 'Provinsi',
+            hintText: _isLoadingProvinces ? 'Memuat...' : 'Pilih Provinsi',
+            value: _selectedProvinceCode,
+            enabled: !_isLoadingProvinces,
+            options: _wilayahOptions(_provinces),
+            onChanged: _onProvinceChanged,
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Kota/Kabupaten
           FieldLabel(label: 'Kota/Kabupaten', required: true),
           const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedRegencyCode,
-            isExpanded: true,
-            decoration: InputDecoration(
-              hintText: _isLoadingRegencies ? 'Memuat...' : 'Pilih Kota/Kabupaten',
-            ),
-            items: _regencies.map((WilayahEntity value) {
-              return DropdownMenuItem<String>(
-                value: value.code,
-                child: Text(value.name, overflow: TextOverflow.ellipsis, maxLines: 1),
-              );
-            }).toList(),
-            onChanged: _isLoadingRegencies ? null : _onRegencyChanged,
+          SelectBottomSheetField(
+            title: 'Kota/Kabupaten',
+            hintText: _isLoadingRegencies ? 'Memuat...' : 'Pilih Kota/Kabupaten',
+            value: _selectedRegencyCode,
+            enabled: _selectedProvinceCode != null && !_isLoadingRegencies,
+            options: _wilayahOptions(_regencies),
+            onChanged: _onRegencyChanged,
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Kecamatan
           FieldLabel(label: 'Kecamatan', required: true),
           const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedDistrictCode,
-            isExpanded: true,
-            decoration: InputDecoration(
-              hintText: _isLoadingDistricts ? 'Memuat...' : 'Pilih Kecamatan',
-            ),
-            items: _districts.map((WilayahEntity value) {
-              return DropdownMenuItem<String>(
-                value: value.code,
-                child: Text(value.name, overflow: TextOverflow.ellipsis, maxLines: 1),
-              );
-            }).toList(),
-            onChanged: _isLoadingDistricts ? null : _onDistrictChanged,
+          SelectBottomSheetField(
+            title: 'Kecamatan',
+            hintText: _isLoadingDistricts ? 'Memuat...' : 'Pilih Kecamatan',
+            value: _selectedDistrictCode,
+            enabled: _selectedRegencyCode != null && !_isLoadingDistricts,
+            options: _wilayahOptions(_districts),
+            onChanged: _onDistrictChanged,
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Kelurahan
           FieldLabel(label: 'Kelurahan', required: true),
           const SizedBox(height: 4),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedVillageCode,
-            isExpanded: true,
-            decoration: InputDecoration(
-              hintText: _isLoadingVillages ? 'Memuat...' : 'Pilih Kelurahan',
-            ),
-            items: _villages.map((WilayahEntity value) {
-              return DropdownMenuItem<String>(
-                value: value.code,
-                child: Text(value.name, overflow: TextOverflow.ellipsis, maxLines: 1),
-              );
-            }).toList(),
-            onChanged: _isLoadingVillages
-                ? null
-                : (String? newValue) {
-                    setState(() {
-                      _selectedVillageCode = newValue;
-                    });
-                  },
+          SelectBottomSheetField(
+            title: 'Kelurahan',
+            hintText: _isLoadingVillages ? 'Memuat...' : 'Pilih Kelurahan',
+            value: _selectedVillageCode,
+            enabled: _selectedDistrictCode != null && !_isLoadingVillages,
+            options: _wilayahOptions(_villages),
+            onChanged: (value) => setState(() => _selectedVillageCode = value),
             validator: FormBuilderValidators.compose([
               FormBuilderValidators.required(),
             ]),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
 
           // Kode Pos
           FieldLabel(label: 'Kode Pos', required: true),

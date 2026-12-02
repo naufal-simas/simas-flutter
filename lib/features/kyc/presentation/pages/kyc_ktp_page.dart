@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/enums/screen_size_type.dart';
 import 'package:simas_mobile/core/utils/window_size_class_utils.dart';
-import 'package:simas_mobile/core/widgets/app_logo.dart';
 import 'package:simas_mobile/core/widgets/loading_screen.dart';
 import 'package:simas_mobile/features/kyc/business/entities/ktp_form_entity.dart';
 import 'package:simas_mobile/features/kyc/business/entities/ktp_image_entity.dart';
@@ -147,11 +146,15 @@ class _KycKtpPageState extends ConsumerState<KycKtpPage> {
           }
         },
         child: Scaffold(
+          backgroundColor: Colors.white,
           appBar: AppBar(
-            title: AppLogo(darkIcon: true),
+            title: const Text('Preview Data KTP'),
+            titleTextStyle: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
             centerTitle: true,
-            surfaceTintColor: AppColors.secondaryBlue,
-            elevation: 0,
+            backgroundColor: AppColors.cardBlue,
+            scrolledUnderElevation: 0,
             animateColor: true,
             leading: BackButton(
               onPressed: () {
@@ -162,7 +165,7 @@ class _KycKtpPageState extends ConsumerState<KycKtpPage> {
             ),
           ),
           body: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -171,18 +174,11 @@ class _KycKtpPageState extends ConsumerState<KycKtpPage> {
                 child: Column(
                   children: [
                     Text(
-                      'Verifikasi Data',
+                      'Mohon verifikasi data Anda dan pastikan semua informasi sudah benar serta sesuai dengan KTP',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Mohon verifikasi data kamu dan pastikan semua informasi sudah benar serta sesuai dengan KTP',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w500,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.zinc600,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -232,7 +228,7 @@ class _KycKtpPageState extends ConsumerState<KycKtpPage> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text('Ambil Ulang'),
+                        child: const Text('Ambil Ulang', style: TextStyle(fontWeight: FontWeight.w600)),
                       ),
                     ),
 
