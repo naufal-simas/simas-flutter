@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:simas_mobile/app/theme/app_colors.dart';
@@ -12,121 +14,160 @@ class OnboardingKycPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final screenSizeType = getScreenSizeType(MediaQuery.widthOf(context));
+    final screenWidth = MediaQuery.widthOf(context);
+    final screenSizeType = getScreenSizeType(screenWidth);
     final isAboveMedium = screenSizeType.index > ScreenSizeType.medium.index;
 
+    // Horizontal inset that caps content at 500px on large screens. Padding
+    // (unlike ConstrainedBox) reports correct intrinsic heights, which
+    // SliverFillRemaining relies on to size the scrollable body.
+    const minInset = 28.0;
+    final horizontalInset = isAboveMedium
+        ? math.max(minInset, (screenWidth - 500) / 2)
+        : minInset;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.cardBlue,
       appBar: AppBar(
-        title: AppLogo(darkIcon: true),
+        title: const AppLogo(),
         centerTitle: true,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
+        backgroundColor: AppColors.primary,
+        scrolledUnderElevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: isAboveMedium ? 500 : double.infinity,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Verifikasi Identitas Anda',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: ColoredBox(
+              color: AppColors.primary,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalInset,
+                  24,
+                  horizontalInset,
+                  25,
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'Diperlukan untuk memverifikasi identitas Anda sebagai orang tua/wali serta menjaga keamanan akun dan data anak.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.textGray,
-                  ),
-                ),
-                const SizedBox(height: 40),
-                Text(
-                  'Siapkan beberapa hal berikut sebelum memulai:',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                KycOnboardingCard(
-                  icon: Icons.check_circle_outline,
-                  title: 'KTP Orang Tua/Wali',
-                  subtitle: 'Pastikan fisik KTP Anda (orang tua/wali) dalam keadaan jelas untuk dipindai oleh sistem.',
-                ),
-                const SizedBox(height: 10),
-                KycOnboardingCard(
-                  icon: Icons.check_circle_outline,
-                  title: 'Pencahayaan yang Baik (Selfie)',
-                  subtitle: 'Pastikan Anda (orang tua/wali) berada di ruangan terang untuk proses verifikasi pemindaian wajah.',
-                ),
-                const SizedBox(height: 10),
-                KycOnboardingCard(
-                  icon: Icons.check_circle_outline,
-                  title: 'Kartu Keluarga',
-                  subtitle: 'Siapkan Kartu Keluarga untuk memasukkan Nomor Induk Kependudukan (NIK) anak Anda.',
-                ),
-                const SizedBox(height: 30),
-                SizedBox(
-                  height: 45,
-                  child: FilledButton(
-                    onPressed: () {
-                      context.push('/scan-ktp');
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: AppColors.buttonFill,
-                      disabledForegroundColor: AppColors.buttonGreyText,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                child: Column(
+                  spacing: 10,
+                  children: [
+                    Text(
+                      'Verifikasi Identitas Anda',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
                       ),
-                      textStyle: theme.textTheme.labelLarge,
                     ),
-                    child: Text('Mulai Verifikasi'),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                RichText(
-                  textAlign: TextAlign.center,
-                  text: TextSpan(
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.textGray,
+                    Text(
+                      'Diperlukan untuk verifikasi identitas Anda sebagai orang tua/wali serta menjaga keamanan akun dan data anak.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: Colors.white,
+                      ),
                     ),
-                    children: [
-                      TextSpan(text: 'Data Anda dan anak Anda '),
-                      TextSpan(
-                        text: 'dienkripsi dengan ketat ',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      TextSpan(text: 'dan hanya digunakan untuk keperluan '),
-                      TextSpan(
-                        text: 'verifikasi identitas ',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      TextSpan(text: 'sesuai kebijakan privasi kami.'),
-                    ],
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalInset,
+                  vertical: 25,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Siapkan beberapa hal berikut sebelum memulai:',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.zinc600,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 18,
+                      children: [
+                        KycOnboardingCard(
+                          title: 'KTP Orang Tua/Wali',
+                          subtitle: 'Pastikan fisik KTP Anda (orang tua/wali) dalam keadaan jelas untuk dipindai oleh sistem.',
+                        ),
+                        KycOnboardingCard(
+                          title: 'Pencahayaan yang Baik (Selfie)',
+                          subtitle: 'Pastikan Anda (orang tua/wali) berada di ruangan dengan pencahayaan yang cukup.',
+                        ),
+                        KycOnboardingCard(
+                          title: 'Kartu Keluarga',
+                          subtitle: 'Siapkan Kartu Keluarga untuk memasukkan Nomor Induk Kependudukan (NIK) anak Anda.',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 40,
+                      child: FilledButton(
+                        onPressed: () => context.push('/scan-ktp'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: AppColors.buttonFill,
+                          disabledForegroundColor: AppColors.buttonGreyText,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        child: const Text('Verifikasi'),
+                      ),
+                    ),
+                    const Spacer(),
+                    const SizedBox(height: 40),
+                    Text.rich(
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.zinc600,
+                      ),
+                      const TextSpan(
+                        children: [
+                          TextSpan(text: 'Data Anda dan anak Anda '),
+                          TextSpan(
+                            text: 'dienkripsi dengan ketat',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          TextSpan(
+                            text: ' dan hanya digunakan untuk keperluan ',
+                          ),
+                          TextSpan(
+                            text: 'verifikasi identitas',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          TextSpan(text: ' sesuai kebijakan privasi kami.'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

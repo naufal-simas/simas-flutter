@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
+import 'package:simas_mobile/app/theme/app_colors.dart';
 import 'package:simas_mobile/core/widgets/loading_screen.dart';
 import 'package:simas_mobile/features/kyc/presentation/providers/kyc_session_provider.dart';
 
@@ -24,7 +25,7 @@ class ScanKtpPage extends ConsumerStatefulWidget {
 class _ScanKtpPageState extends ConsumerState<ScanKtpPage> {
   static const double _ktpAspectRatio = 1.586;
 
-  final _previewAlignment = Alignment.topCenter;
+  final _previewAlignment = Alignment.center;
 
   StreamSubscription<bool>? _permissionSubscription;
   bool _cameraPermissionDenied = false;
@@ -64,10 +65,21 @@ class _ScanKtpPageState extends ConsumerState<ScanKtpPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: LoadingScreen(
-        isLoading: _isSaving,
-        child: Stack(
+    final theme = Theme.of(context);
+
+    return LoadingScreen(
+      isLoading: _isSaving,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Verifikasi KTP'),
+          titleTextStyle: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+          centerTitle: true,
+          backgroundColor: AppColors.cardBlue,
+          scrolledUnderElevation: 0,
+        ),
+        body: Stack(
           children: [
             KeyedSubtree(
               key: ValueKey(_cameraBuilderVersion),
@@ -75,49 +87,67 @@ class _ScanKtpPageState extends ConsumerState<ScanKtpPage> {
                 topActionsBuilder: (state) {
                   return AwesomeTopActions(
                     state: state,
-                    children: [BackButton(color: Colors.white)],
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.cardBlue,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                size: 24,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Pastikan seluruh bagian KTP berada di dalam bingkai dan semua data terbaca dengan jelas',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   );
                 },
                 middleContentBuilder: (state) {
                   return const SizedBox.shrink();
                 },
                 bottomActionsBuilder: (state) {
-                  return Padding(
-                    padding: const EdgeInsets.only(
-                      right: 32,
-                      left: 32,
-                      bottom: 50,
-                      top: 20,
+                  return AwesomeBottomActions(
+                    state: state,
+                    left: const SizedBox.shrink(),
+                    right: const SizedBox.shrink(),
+                    captureButton: AwesomeCaptureButton(
+                      state: state,
                     ),
-                    child: Column(
-                      spacing: 20,
-                      children: [
-                        const Text(
-                          'Ambil Foto KTP',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                        AwesomeCaptureButton(state: state),
-                        const Text(
-                          'Pastikan seluruh bagian KTP berada di dalam bingkai & semua data terbaca dengan jelas',
-                          textAlign: TextAlign.center,
-                          softWrap: true,
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      ],
-                    ),
+                    padding: const EdgeInsets.only(bottom: 24),
                   );
                 },
                 saveConfig: SaveConfig.photo(
                   pathBuilder: (sensors) async {
                     final Directory appSupportDir =
                         await getApplicationSupportDirectory();
-
+        
                     final ktpDir = await Directory(
                       '${appSupportDir.path}/simas',
                     ).create(recursive: true);
                     final String temporaryPath =
                         '${ktpDir.path}/simas_ktp_${DateTime.now().microsecondsSinceEpoch}.jpg';
-
+        
                     return SingleCaptureRequest(temporaryPath, sensors.first);
                   },
                 ),
@@ -127,7 +157,7 @@ class _ScanKtpPageState extends ConsumerState<ScanKtpPage> {
                       _captureCropRegion == null) {
                     return;
                   }
-
+        
                   capture.captureRequest.when(
                     single: (request) {
                       final path = request.file?.path;
@@ -329,7 +359,7 @@ class _KtpFramePainter extends CustomPainter {
       ),
     );
 
-    final overlayPaint = Paint()..color = Colors.black.withValues(alpha: 0.35);
+    final overlayPaint = Paint()..color = Colors.black;
     final framePaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
