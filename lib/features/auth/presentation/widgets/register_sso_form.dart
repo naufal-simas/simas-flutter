@@ -86,14 +86,14 @@ class _RegisterSsoFormState extends State<RegisterSsoForm> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           FieldLabel(label: 'Nama Lengkap', required: true),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             'Masukkan nama orang tua/wali sesuai ID card.',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           TextFormField(
             controller: _nameController,
             enabled: !isLoading,
@@ -105,16 +105,16 @@ class _RegisterSsoFormState extends State<RegisterSsoForm> {
               FormBuilderValidators.minLength(3),
             ]),
           ),
-          const SizedBox(height: 25),
+          const SizedBox(height: 8),
           FieldLabel(label: 'Email', required: true),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             'Gunakan email yang dapat Anda akses',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           TextFormField(
             controller: _emailController,
             enabled: false,
@@ -137,22 +137,22 @@ class _RegisterSsoFormState extends State<RegisterSsoForm> {
               ),
             ),
           ),
-          const SizedBox(height: 25),
+          const SizedBox(height: 8),
           FieldLabel(label: 'Nomor WhatsApp', required: true),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             'Gunakan nomor aktif yang dapat Anda akses',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           PhoneFormField(
             textEditingController: _phoneController,
             enabled: !isLoading,
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -250,7 +250,7 @@ class _RegisterSsoFormState extends State<RegisterSsoForm> {
               ),
             ],
           ),
-          const SizedBox(height: 25),
+          const SizedBox(height: 40),
           SizedBox(
             width: double.infinity,
             height: 45,

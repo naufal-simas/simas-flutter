@@ -116,14 +116,14 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           FieldLabel(label: 'Nama Lengkap', required: true),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             'Masukkan nama orang tua/wali sesuai ID card.',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           TextFormField(
             controller: _nameController,
             enabled: !formState.isLoading,
@@ -137,17 +137,17 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             ]),
           ),
 
-          const SizedBox(height: 25),
+          const SizedBox(height: 8),
 
           FieldLabel(label: 'Email', required: true),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             'Gunakan email yang dapat Anda akses',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           TextFormField(
             controller: _emailController,
             enabled: !formState.isLoading,
@@ -162,34 +162,34 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             ]),
           ),
 
-          const SizedBox(height: 25),
+          const SizedBox(height: 8),
 
           FieldLabel(label: 'Nomor WhatsApp', required: true),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             'Gunakan nomor aktif yang dapat diakses',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           PhoneFormField(
             enabled: !formState.isLoading,
             textEditingController: _phoneController,
             autovalidateMode: AutovalidateMode.onUserInteraction,
           ),
 
-          const SizedBox(height: 25),
+          const SizedBox(height: 8),
 
           FieldLabel(label: 'Kata Sandi', required: true),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             'Masukkan kata sandi (min. 8 karakter)',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           TextFormField(
             controller: _passwordController,
             enabled: !formState.isLoading,
@@ -229,17 +229,17 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             ),
           ),
 
-          const SizedBox(height: 25),
+          const SizedBox(height: 8),
 
           FieldLabel(label: 'Konfirmasi Kata Sandi', required: true),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             'Masukkan ulang kata sandi',
             style: theme.textTheme.labelMedium?.copyWith(
               color: AppColors.textGrayField,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           TextFormField(
             controller: _confirmationController,
             enabled: !formState.isLoading,
@@ -269,7 +269,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             },
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
 
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,11 +374,11 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             ],
           ),
 
-          const SizedBox(height: 25),
+          const SizedBox(height: 20),
 
           SizedBox(
             width: double.infinity,
-            height: 45,
+            height: 40,
             child: ElevatedButton(
               onPressed: _acceptedTerms && !formState.isLoading
                   ? _onSubmit

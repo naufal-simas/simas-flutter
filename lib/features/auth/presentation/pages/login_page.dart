@@ -192,8 +192,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
             Padding(
               padding: const EdgeInsets.only(
-                left: 16.0,
-                right: 16.0,
+                left: 28.0,
+                right: 28.0,
                 bottom: 24.0,
               ),
               child: Center(
@@ -209,7 +209,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
                       SizedBox(
                         width: double.infinity,
-                        height: 45,
+                        height: 40,
                         child: OutlinedButton.icon(
                           onPressed: isLoading || loginFormState.isLoading
                               ? null

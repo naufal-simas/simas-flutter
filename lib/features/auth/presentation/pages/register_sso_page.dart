@@ -88,8 +88,8 @@ class RegisterSsoPage extends ConsumerWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(
-                left: 16.0,
-                right: 16.0,
+                left: 28.0,
+                right: 28.0,
                 bottom: 24.0,
               ),
               child: Center(

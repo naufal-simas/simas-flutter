@@ -76,7 +76,7 @@ class _TosPageState extends State<TosPage> with SingleTickerProviderStateMixin {
       ),
       body: SingleChildScrollView(
         controller: _scrollController,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(

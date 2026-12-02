@@ -69,7 +69,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
         children: [
           const FieldLabel(label: 'Nomor WhatsApp/Email', required: true),
 
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
 
           Text(
             'Gunakan email aktif dan nomor WhatsApp yang Anda daftarkan',
@@ -78,7 +78,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             ),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
 
           TextFormField(
             controller: _identifierController,
@@ -103,11 +103,11 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             ]),
           ),
 
-          const SizedBox(height: 25),
+          const SizedBox(height: 8),
 
           const FieldLabel(label: 'Password', required: true),
 
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
 
           Text(
             'Masukkan kata sandi (min. 8 karakter)',
@@ -116,7 +116,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             ),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
 
           TextFormField(
             controller: _passwordController,
@@ -144,7 +144,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             ]),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
           Align(
             alignment: Alignment.centerRight,
@@ -153,19 +153,20 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               child: Text(
                 'Lupa kata sandi?',
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: AppColors.textGrayField,
+                  color: AppColors.zinc400,
+                  fontWeight: FontWeight.w700,
                   decoration: TextDecoration.underline,
-                  decorationColor: AppColors.textGrayField,
+                  decorationColor: AppColors.zinc400,
                 ),
               ),
             ),
           ),
 
-          const SizedBox(height: 50),
+          const SizedBox(height: 40),
 
           SizedBox(
             width: double.infinity,
-            height: 45,
+            height: 40,
             child: ElevatedButton(
               onPressed: isFormDisabled ? null : _onSubmit,
               style: ElevatedButton.styleFrom(
