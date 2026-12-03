@@ -1,0 +1,17 @@
+.git
+.dart_tool
+.idea
+.vscode
+build
+coverage
+.flutter-plugins-dependencies
+android
+ios
+linux
+macos
+windows
+**/*.iml
+# Local dart-define files may hold real values; never send them to the build context.
+/config.*.json
+Dockerfile
+.dockerignore
