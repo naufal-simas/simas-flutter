@@ -26,7 +26,7 @@ RUN flutter build web --release \
       --dart-define=wilayahBaseUrl=${wilayahBaseUrl}
 
 # ---------- Stage 2: serve the static files with nginx ----------
-FROM nginx:1.27-alpine
+FROM nginx:1.31.10-alpine
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/build/web /usr/share/nginx/html
