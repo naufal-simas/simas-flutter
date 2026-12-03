@@ -2,7 +2,7 @@
 
 # ---------- Stage 1: build the Flutter web bundle ----------
 ARG FLUTTER_VERSION=3.50.1
-FROM ghcr.io/cirruslabs/flutter:${FLUTTER_VERSION} AS build
+FROM plugfox/flutter:${FLUTTER_VERSION}-web AS build
 
 # Dart defines are compile-time constants (String.fromEnvironment), so they
 # must be supplied at build time. They end up in the public JS bundle: do not
